@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+:root {
+  --sand: #c99c66;
+  --petrol: #005669;
+  --ink: #16354a;
+  --turquoise: #30c3ce;
+  --bg: #fafafa;
+}
+
+@theme inline {
+  --color-sand: var(--sand);
+  --color-petrol: var(--petrol);
+  --color-ink: var(--ink);
+  --color-turquoise: var(--turquoise);
+  --color-bg: var(--bg);
+  --font-sans: var(--font-assistant);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-assistant), Arial, sans-serif;
+}

@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { formatDate, todayInIsrael } from "@/lib/format";
+import { customerCount } from "@/lib/customers";
 import { dueFollowUps, leadStatusCounts } from "@/lib/leads";
 
 const upcoming = [
-  { title: "לקוחות ואנשי קשר", note: "שלב 4" },
   { title: "הצעות מחיר", note: "שלב 5" },
   { title: "עבודות ופרויקטים", note: "שלב 6" },
 ];
@@ -24,7 +24,11 @@ async function Dashboard() {
   const session = await requireUser();
   if (!session) redirect("/login");
 
-  const [counts, due] = await Promise.all([leadStatusCounts(), dueFollowUps(todayInIsrael())]);
+  const [counts, due, customers] = await Promise.all([
+    leadStatusCounts(),
+    dueFollowUps(todayInIsrael()),
+    customerCount(),
+  ]);
   const fresh = counts.byStatus["חדש"] ?? 0;
 
   return (
@@ -51,6 +55,15 @@ async function Dashboard() {
                 {due.length > 3 ? "…" : ""})
               </p>
             )}
+          </Link>
+        </li>
+        <li>
+          <Link
+            href="/customers"
+            className="block h-full rounded-2xl bg-white p-6 ring-1 ring-black/5 transition hover:ring-petrol"
+          >
+            <h2 className="text-lg font-semibold text-petrol">לקוחות ואנשי קשר</h2>
+            <p className="mt-1 text-sm text-ink/70">{customers === 0 ? "עוד אין לקוחות" : `${customers} לקוחות`}</p>
           </Link>
         </li>
         {upcoming.map((m) => (

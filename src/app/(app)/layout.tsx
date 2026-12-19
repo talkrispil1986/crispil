@@ -4,6 +4,7 @@ import { signOut } from "@/auth";
 const nav = [
   { href: "/", label: "ראשי" },
   { href: "/leads", label: "לידים" },
+  { href: "/customers", label: "לקוחות" },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

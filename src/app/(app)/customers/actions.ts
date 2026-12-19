@@ -1,0 +1,112 @@
+"use server";
+
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/auth";
+import { db } from "@/db";
+import { contacts, customers, CUSTOMER_TYPES } from "@/db/schema";
+
+export type FormState = { ok: boolean; message: string } | null;
+
+const text = (fd: FormData, key: string) => {
+  const v = fd.get(key);
+  return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+};
+
+function positiveInt(fd: FormData, key: string) {
+  const n = Number(fd.get(key));
+  if (!Number.isInteger(n) || n <= 0) throw new Error(`Invalid ${key}`);
+  return n;
+}
+
+async function assertUser() {
+  if (!(await requireUser())) throw new Error("Unauthorized");
+}
+
+type CustomerType = (typeof CUSTOMER_TYPES)[number];
+
+function customerFields(fd: FormData): { error: string } | { name: string; type: CustomerType | null; area: string | null; notes: string | null } {
+  const name = text(fd, "name");
+  if (!name) return { error: "צריך שם ללקוח." };
+  const type = text(fd, "type");
+  if (type && !(CUSTOMER_TYPES as readonly string[]).includes(type)) return { error: "סוג לקוח לא תקין." };
+  return { name, type: type as CustomerType | null, area: text(fd, "area"), notes: text(fd, "notes") };
+}
+
+type ContactInput = { name: string | null; role: string | null; phone: string | null; email: string | null };
+
+function contactFields(fd: FormData): { error: string } | ContactInput {
+  const name = text(fd, "contactName");
+  const email = text(fd, "email");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "כתובת המייל לא תקינה." };
+  return { name, role: text(fd, "role"), phone: text(fd, "phone"), email };
+}
+
+export async function createCustomer(_prev: FormState, fd: FormData): Promise<FormState> {
+  await assertUser();
+  const c = customerFields(fd);
+  if ("error" in c) return { ok: false, message: c.error };
+  const contact = contactFields(fd);
+  if ("error" in contact) return { ok: false, message: contact.error };
+
+  const [row] = await db.insert(customers).values(c).returning({ id: customers.id });
+  if (contact.name) {
+    await db.insert(contacts).values({ customerId: row.id, ...contact, name: contact.name });
+  }
+
+  revalidatePath("/customers");
+  revalidatePath("/");
+  redirect(`/customers/${row.id}`);
+}
+
+export async function updateCustomer(_prev: FormState, fd: FormData): Promise<FormState> {
+  await assertUser();
+  const id = positiveInt(fd, "id");
+  const c = customerFields(fd);
+  if ("error" in c) return { ok: false, message: c.error };
+
+  await db.update(customers).set(c).where(eq(customers.id, id));
+  revalidatePath("/customers");
+  revalidatePath(`/customers/${id}`);
+  return { ok: true, message: "נשמר." };
+}
+
+export async function addContact(_prev: FormState, fd: FormData): Promise<FormState> {
+  await assertUser();
+  const customerId = positiveInt(fd, "customerId");
+  const contact = contactFields(fd);
+  if ("error" in contact) return { ok: false, message: contact.error };
+  if (!contact.name) return { ok: false, message: "צריך שם לאיש הקשר." };
+
+  await db.insert(contacts).values({ customerId, ...contact, name: contact.name });
+  revalidatePath(`/customers/${customerId}`);
+  revalidatePath("/customers");
+  return { ok: true, message: "איש הקשר נוסף." };
+}
+
+export async function updateContact(_prev: FormState, fd: FormData): Promise<FormState> {
+  await assertUser();
+  const id = positiveInt(fd, "contactId");
+  const customerId = positiveInt(fd, "customerId");
+  const contact = contactFields(fd);
+  if ("error" in contact) return { ok: false, message: contact.error };
+  if (!contact.name) return { ok: false, message: "צריך שם לאיש הקשר." };
+
+  await db
+    .update(contacts)
+    .set({ ...contact, name: contact.name })
+    .where(and(eq(contacts.id, id), eq(contacts.customerId, customerId)));
+  revalidatePath(`/customers/${customerId}`);
+  revalidatePath("/customers");
+  return { ok: true, message: "נשמר." };
+}
+
+export async function deleteContact(fd: FormData) {
+  await assertUser();
+  const id = positiveInt(fd, "contactId");
+  const customerId = positiveInt(fd, "customerId");
+  await db.delete(contacts).where(and(eq(contacts.id, id), eq(contacts.customerId, customerId)));
+  revalidatePath(`/customers/${customerId}`);
+  revalidatePath("/customers");
+}

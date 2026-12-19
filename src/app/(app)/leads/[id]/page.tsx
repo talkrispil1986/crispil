@@ -96,7 +96,10 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
         <h2 className="mb-5 text-lg font-semibold text-petrol">המרה ללקוח</h2>
         {lead.customerId ? (
           <p>
-            הליד הומר ללקוח: <strong>{row.customerName}</strong>. מסך הלקוחות ייבנה בשלב 4.
+            הליד הומר ללקוח:{" "}
+            <Link href={`/customers/${lead.customerId}`} className="font-semibold text-petrol hover:underline">
+              {row.customerName}
+            </Link>
           </p>
         ) : (
           <ConvertLeadForm id={lead.id} fullName={lead.fullName} customerTypes={CUSTOMER_TYPES} />

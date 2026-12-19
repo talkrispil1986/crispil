@@ -5,7 +5,13 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { Icon, type IconName } from "@/components/Icon";
 import { StatusBadge } from "@/components/StatusBadge";
-import { activeJobs, approvedByMonth, dashboardKpis, salesFunnel, todayItems } from "@/lib/dashboard";
+import {
+  activeJobs,
+  approvedByMonth,
+  dashboardKpis,
+  salesFunnel,
+  todayItems,
+} from "@/lib/dashboard";
 import { todayInIsrael } from "@/lib/format";
 
 type Search = Promise<{ range?: string }>;
@@ -46,10 +52,30 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
   }).format(new Date(`${today}T12:00:00Z`));
 
   const attention = [
-    { label: "לידים חדשים", n: k.newLeads, href: `/leads?status=${encodeURIComponent("חדש")}`, tone: "gold" },
-    { label: "מעקבי לידים באיחור", n: k.lateLeads, href: "/leads", tone: "gold" },
-    { label: "לקוחות שדורשים טיפול", n: k.customersAttention, href: `/customers?status=${encodeURIComponent("דורשים טיפול")}`, tone: "gold" },
-    { label: "לקוחות עם יתרה פתוחה", n: k.debtors, href: `/customers?status=${encodeURIComponent("עם יתרה פתוחה")}`, tone: "red" },
+    {
+      label: "לידים חדשים",
+      n: k.newLeads,
+      href: `/leads?status=${encodeURIComponent("חדש")}`,
+      tone: "gold",
+    },
+    {
+      label: "מעקבי לידים באיחור",
+      n: k.lateLeads,
+      href: "/leads",
+      tone: "gold",
+    },
+    {
+      label: "לקוחות שדורשים טיפול",
+      n: k.customersAttention,
+      href: `/customers?status=${encodeURIComponent("דורשים טיפול")}`,
+      tone: "gold",
+    },
+    {
+      label: "לקוחות עם יתרה פתוחה",
+      n: k.debtors,
+      href: `/customers?status=${encodeURIComponent("עם יתרה פתוחה")}`,
+      tone: "red",
+    },
   ] as const;
   const alerts = k.lateLeads + k.customersAttention;
 
@@ -61,7 +87,11 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
           <h1 className="text-3xl font-bold">דשבורד</h1>
           <p className="mt-0.5 text-ink/60">{dateLabel}</p>
         </div>
-        <form action="/search" role="search" className="order-last w-full lg:order-none lg:w-96">
+        <form
+          action="/search"
+          role="search"
+          className="order-last w-full lg:order-none lg:w-96"
+        >
           <label className="relative block">
             <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-ink/40">
               <Icon name="search" className="h-5 w-5" />
@@ -74,9 +104,15 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
             />
           </label>
         </form>
-        <Link href="#attention" aria-label={`התראות: ${alerts}`} className="relative rounded-lg p-2 text-ink/70 hover:bg-black/5">
+        <Link
+          href="#attention"
+          aria-label={`התראות: ${alerts}`}
+          className="relative rounded-lg p-2 text-ink/70 hover:bg-black/5"
+        >
           <Icon name="bell" className="h-6 w-6" />
-          {alerts > 0 && <span className="absolute end-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-bg" />}
+          {alerts > 0 && (
+            <span className="absolute end-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-bg" />
+          )}
         </Link>
         {session.user?.image ? (
           <Image
@@ -93,11 +129,17 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
             יצירה חדשה
           </summary>
           <div className="absolute end-0 z-10 mt-1 w-48 overflow-hidden rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-black/10">
-            <Link href="/customers/new" className="flex items-center gap-2 px-4 py-2 hover:bg-bg">
+            <Link
+              href="/customers/new"
+              className="flex items-center gap-2 px-4 py-2 hover:bg-bg"
+            >
               <Icon name="customer" className="h-4 w-4" />
               לקוח חדש
             </Link>
-            <Link href="/quotes/new" className="flex items-center gap-2 px-4 py-2 hover:bg-bg">
+            <Link
+              href="/quotes/new"
+              className="flex items-center gap-2 px-4 py-2 hover:bg-bg"
+            >
               <Icon name="quote" className="h-4 w-4" />
               הצעת מחיר
             </Link>
@@ -107,12 +149,44 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
 
       {/* מונים */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="לידים חדשים" value={NUM.format(k.newLeads)} icon="leads" href={`/leads?status=${encodeURIComponent("חדש")}`} />
-        <Kpi label="הצעות פתוחות" value={NUM.format(k.openQuotes)} icon="quote" href="/quotes" />
-        <Kpi label="עבודות פעילות" value={NUM.format(k.activeJobs)} icon="job" href="/jobs" />
-        <Kpi label="עסקאות שנסגרו" value={NUM.format(k.won)} icon="handshake" href={`/quotes?status=${encodeURIComponent("אושרה")}`} />
-        <Kpi label="שווי עסקאות" value={shekels(k.wonTotal)} icon="billing" href={`/quotes?status=${encodeURIComponent("אושרה")}`} hint="הצעות שאושרו, כולל מע״מ" />
-        <Kpi label="יתרה לגבייה" value={shekels(k.balanceAgorot)} icon="wallet" href={`/customers?status=${encodeURIComponent("עם יתרה פתוחה")}`} hint="יתרות הלקוחות מהמערכת הקודמת" />
+        <Kpi
+          label="לידים חדשים"
+          value={NUM.format(k.newLeads)}
+          icon="leads"
+          href={`/leads?status=${encodeURIComponent("חדש")}`}
+        />
+        <Kpi
+          label="הצעות פתוחות"
+          value={NUM.format(k.openQuotes)}
+          icon="quote"
+          href="/quotes"
+        />
+        <Kpi
+          label="עבודות פעילות"
+          value={NUM.format(k.activeJobs)}
+          icon="job"
+          href="/jobs"
+        />
+        <Kpi
+          label="עסקאות שנסגרו"
+          value={NUM.format(k.won)}
+          icon="handshake"
+          href={`/quotes?status=${encodeURIComponent("אושרה")}`}
+        />
+        <Kpi
+          label="שווי עסקאות"
+          value={shekels(k.wonTotal)}
+          icon="billing"
+          href={`/quotes?status=${encodeURIComponent("אושרה")}`}
+          hint="הצעות שאושרו, כולל מע״מ"
+        />
+        <Kpi
+          label="יתרה לגבייה"
+          value={shekels(k.balanceAgorot)}
+          icon="wallet"
+          href={`/customers?status=${encodeURIComponent("עם יתרה פתוחה")}`}
+          hint="יתרות הלקוחות מהמערכת הקודמת"
+        />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -122,12 +196,21 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
           <ul className="space-y-2">
             {attention.map((a) => (
               <li key={a.label}>
-                <Link href={a.href} className="flex items-center gap-3 rounded-xl bg-bg px-4 py-3 ring-1 ring-black/5 transition hover:ring-petrol/40">
-                  <span className={`h-2.5 w-2.5 rounded-full ${a.tone === "red" ? "bg-red-500" : "bg-[#d9a040]"}`} />
+                <Link
+                  href={a.href}
+                  className="flex items-center gap-3 rounded-xl bg-bg px-4 py-3 ring-1 ring-black/5 transition hover:ring-petrol/40"
+                >
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full ${a.tone === "red" ? "bg-red-500" : "bg-[#d9a040]"}`}
+                  />
                   <span className="flex-1 font-semibold">{a.label}</span>
                   <span
                     className={`grid h-8 min-w-10 place-items-center rounded-lg px-2 font-bold ${
-                      a.n === 0 ? "bg-black/5 text-ink/40" : a.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"
+                      a.n === 0
+                        ? "bg-black/5 text-ink/40"
+                        : a.tone === "red"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-amber-100 text-amber-800"
                     }`}
                   >
                     {a.n}
@@ -144,19 +227,27 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
           <Title icon="calendar">הפעילות היום</Title>
           {today_.length === 0 ? (
             <p className="rounded-xl bg-bg px-4 py-8 text-center text-ink/60">
-              אין פעילות מתוכננת להיום. מעקבי לידים, פעולות מול לקוחות ועבודות עם תאריך של היום יופיעו כאן.
+              אין פעילות מתוכננת להיום. מעקבי לידים, פעולות מול לקוחות ועבודות
+              עם תאריך של היום יופיעו כאן.
             </p>
           ) : (
             <ol className="relative space-y-2 border-s-2 border-petrol/20 ps-5">
               {today_.slice(0, 6).map((t, i) => (
                 <li key={i} className="relative">
                   <span className="absolute -start-[27px] top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-petrol ring-4 ring-white" />
-                  <Link href={t.href} className="flex items-center gap-3 rounded-xl bg-bg px-4 py-2.5 ring-1 ring-black/5 hover:ring-petrol/40">
+                  <Link
+                    href={t.href}
+                    className="flex items-center gap-3 rounded-xl bg-bg px-4 py-2.5 ring-1 ring-black/5 hover:ring-petrol/40"
+                  >
                     <span className="flex-1">
                       <span className="block font-semibold">{t.title}</span>
-                      <span className="block text-sm text-ink/60">{t.note}</span>
+                      <span className="block text-sm text-ink/60">
+                        {t.note}
+                      </span>
                     </span>
-                    <span className="rounded-lg bg-petrol/10 px-2.5 py-1 text-sm font-semibold text-petrol">{t.kind}</span>
+                    <span className="rounded-lg bg-petrol/10 px-2.5 py-1 text-sm font-semibold text-petrol">
+                      {t.kind}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -169,7 +260,8 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
           <Title icon="job">עבודות פעילות</Title>
           {jobs.length === 0 ? (
             <p className="rounded-xl bg-bg px-4 py-8 text-center text-ink/60">
-              אין עבודות פעילות. עבודות ינוהלו במסך &quot;עבודות ופרויקטים&quot;.
+              אין עבודות פעילות. עבודות ינוהלו במסך &quot;עבודות
+              ופרויקטים&quot;.
             </p>
           ) : (
             <div className="overflow-hidden rounded-xl ring-1 ring-black/5">
@@ -186,7 +278,10 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
                     <tr key={j.id} className="border-t border-black/5">
                       <td className="px-4 py-2.5">{j.name}</td>
                       <td className="px-4 py-2.5">
-                        <Link href={`/customers/${j.customerId}`} className="hover:text-petrol hover:underline">
+                        <Link
+                          href={`/customers/${j.customerId}`}
+                          className="hover:text-petrol hover:underline"
+                        >
                           {j.customer}
                         </Link>
                       </td>
@@ -209,10 +304,16 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
               const top = funnel[0].n;
               const pct = top ? Math.round((f.n / top) * 100) : 0;
               return (
-                <div key={f.label} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-3 text-sm">
+                <div
+                  key={f.label}
+                  className="grid grid-cols-[7rem_1fr_6rem] items-center gap-3 text-sm"
+                >
                   <span className="font-semibold">{f.label}</span>
                   <span className="h-5 rounded-md bg-black/5">
-                    <span className="block h-full rounded-md bg-petrol/80" style={{ width: `${Math.max(pct, f.n ? 3 : 0)}%` }} />
+                    <span
+                      className="block h-full rounded-md bg-petrol/80"
+                      style={{ width: `${Math.max(pct, f.n ? 3 : 0)}%` }}
+                    />
                   </span>
                   <span className="text-ink/70" dir="ltr">
                     <b className="text-ink">{f.n}</b> ({pct}%)
@@ -221,12 +322,24 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
               );
             })}
           </div>
-          <p className="mt-2 text-xs text-ink/50">אחוזים מתוך כל הלידים. הצעות ועסקאות נספרות מטבלת הצעות המחיר.</p>
+          <p className="mt-2 text-xs text-ink/50">
+            אחוזים מתוך כל הלידים. הצעות ועסקאות נספרות מטבלת הצעות המחיר.
+          </p>
         </section>
 
         {/* צוות וסוכנים: מסכים שעוד לא נבנו */}
-        <Placeholder icon="team" title="צוות" href="/team" text={"ניהול הצוות והזמינות ייבנה במסך \"צוות\"."} />
-        <Placeholder icon="agent" title="סוכני AI" href="/agents" text={"פעילות הסוכנים ומה ממתין לאישור יוצגו במסך \"סוכנים\"."} />
+        <Placeholder
+          icon="team"
+          title="צוות"
+          href="/team"
+          text={'ניהול הצוות והזמינות ייבנה במסך "צוות".'}
+        />
+        <Placeholder
+          icon="agent"
+          title="סוכני AI"
+          href="/agents"
+          text={'פעילות הסוכנים ומה ממתין לאישור יוצגו במסך "סוכנים".'}
+        />
       </div>
 
       {/* ביצועים עסקיים */}
@@ -235,7 +348,10 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
           <Title icon="reports" flush>
             ביצועים עסקיים
           </Title>
-          <nav className="flex rounded-xl bg-bg p-1 text-sm ring-1 ring-black/5" aria-label="טווח">
+          <nav
+            className="flex rounded-xl bg-bg p-1 text-sm ring-1 ring-black/5"
+            aria-label="טווח"
+          >
             {[6, 12].map((r) => (
               <Link
                 key={r}
@@ -250,15 +366,34 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
           </nav>
         </div>
         <Chart points={chart} />
-        <p className="mt-2 text-xs text-ink/50">סכום ההצעות שאושרו בכל חודש, כולל מע״מ. כשייבנה מודול החיובים, יוצגו כאן ההכנסות בפועל.</p>
+        <p className="mt-2 text-xs text-ink/50">
+          סכום ההצעות שאושרו בכל חודש, כולל מע״מ. כשייבנה מודול החיובים, יוצגו
+          כאן ההכנסות בפועל.
+        </p>
       </section>
     </div>
   );
 }
 
-function Kpi({ label, value, icon, href, hint }: { label: string; value: string; icon: IconName; href: string; hint?: string }) {
+function Kpi({
+  label,
+  value,
+  icon,
+  href,
+  hint,
+}: {
+  label: string;
+  value: string;
+  icon: IconName;
+  href: string;
+  hint?: string;
+}) {
   return (
-    <Link href={href} title={hint} className={`${card} block p-4 transition hover:ring-petrol/40`}>
+    <Link
+      href={href}
+      title={hint}
+      className={`${card} block p-4 transition hover:ring-petrol/40`}
+    >
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-petrol/10 text-petrol">
           <Icon name={icon} className="h-6 w-6" />
@@ -272,25 +407,54 @@ function Kpi({ label, value, icon, href, hint }: { label: string; value: string;
   );
 }
 
-function Title({ icon, children, flush }: { icon: IconName; children: React.ReactNode; flush?: boolean }) {
+function Title({
+  icon,
+  children,
+  flush,
+}: {
+  icon: IconName;
+  children: React.ReactNode;
+  flush?: boolean;
+}) {
   return (
-    <h2 className={`flex items-center gap-2 text-xl font-bold ${flush ? "" : "mb-4"}`}>
+    <h2
+      className={`flex items-center gap-2 text-xl font-bold ${flush ? "" : "mb-4"}`}
+    >
       <Icon name={icon} className="h-6 w-6 text-ink/70" />
       {children}
     </h2>
   );
 }
 
-function Placeholder({ icon, title, href, text }: { icon: IconName; title: string; href: string; text: string }) {
+function Placeholder({
+  icon,
+  title,
+  href,
+  text,
+}: {
+  icon: IconName;
+  title: string;
+  href: string;
+  text: string;
+}) {
   return (
-    <Link href={href} className={`${card} block p-5 transition hover:ring-petrol/40`}>
+    <Link
+      href={href}
+      className={`${card} block p-5 transition hover:ring-petrol/40`}
+    >
       <Title icon={icon}>{title}</Title>
-      <p className="rounded-xl bg-bg px-4 py-6 text-center text-ink/50">{text}</p>
+      <p className="rounded-xl bg-bg px-4 py-6 text-center text-ink/50">
+        {text}
+      </p>
     </Link>
   );
 }
 
-const MONTH = new Intl.DateTimeFormat("he-IL", { month: "short", year: "numeric", timeZone: "UTC" });
+const MONTH = new Intl.DateTimeFormat("he-IL", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 // גרף שטח פשוט ב-SVG: ציר אנכי בשקלים, נקודה לכל חודש.
 function Chart({ points }: { points: { month: string; agorot: number }[] }) {
@@ -298,43 +462,83 @@ function Chart({ points }: { points: { month: string; agorot: number }[] }) {
   const max = niceMax(Math.max(...values));
   const W = 1000;
   const H = 220;
-  const x = (i: number) => (points.length === 1 ? W / 2 : (i / (points.length - 1)) * W);
+  const x = (i: number) =>
+    points.length === 1 ? W / 2 : (i / (points.length - 1)) * W;
   const y = (v: number) => H - (v / max) * H;
-  const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const line = values
+    .map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+    .join(" ");
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => max * t);
   const empty = values.every((v) => v === 0);
 
   return (
     <div className="grid grid-cols-[1fr_auto] gap-x-3">
-      <div className="relative" dir="ltr">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-56 w-full overflow-visible" aria-hidden="true">
-          {ticks.map((t) => (
-            <line key={t} x1={0} x2={W} y1={y(t)} y2={y(t)} stroke="currentColor" className="text-black/10" vectorEffect="non-scaling-stroke" />
+      <div dir="ltr">
+        <div className="relative h-56">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            preserveAspectRatio="none"
+            className="block h-full w-full overflow-visible"
+            aria-hidden="true"
+          >
+            {ticks.map((t) => (
+              <line
+                key={t}
+                x1={0}
+                x2={W}
+                y1={y(t)}
+                y2={y(t)}
+                stroke="currentColor"
+                className="text-black/10"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            <path
+              d={`${line} L${W},${H} L0,${H} Z`}
+              className="fill-turquoise/20"
+            />
+            <path
+              d={line}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={3}
+              className="text-petrol"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {/* הנקודות מחוץ ל-SVG, כדי שלא יימתחו */}
+          {values.map((v, i) => (
+            <span
+              key={i}
+              title={`₪${NUM.format(v)}`}
+              className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-petrol bg-white"
+              style={{
+                left: `${(x(i) / W) * 100}%`,
+                top: `${(y(v) / H) * 100}%`,
+              }}
+            />
           ))}
-          <path d={`${line} L${W},${H} L0,${H} Z`} className="fill-turquoise/20" />
-          <path d={line} fill="none" stroke="currentColor" strokeWidth={3} className="text-petrol" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {/* הנקודות מחוץ ל-SVG, כדי שלא יימתחו */}
-        {values.map((v, i) => (
-          <span
-            key={i}
-            title={`₪${NUM.format(v)}`}
-            className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-petrol bg-white"
-            style={{ left: `${(x(i) / W) * 100}%`, top: `${(y(v) / H) * 100}%` }}
-          />
-        ))}
-        {empty && (
-          <p className="absolute inset-0 grid place-items-center text-sm text-ink/50" dir="rtl">
-            עוד אין הצעות שאושרו בתקופה הזו
-          </p>
-        )}
+          {empty && (
+            <p
+              className="absolute inset-0 grid place-items-center text-sm text-ink/50"
+              dir="rtl"
+            >
+              עוד אין הצעות שאושרו בתקופה הזו
+            </p>
+          )}
+        </div>
         <div className="mt-2 flex justify-between text-xs text-ink/60">
           {points.map((p) => (
-            <span key={p.month}>{MONTH.format(new Date(`${p.month}-01T00:00:00Z`))}</span>
+            <span key={p.month}>
+              {MONTH.format(new Date(`${p.month}-01T00:00:00Z`))}
+            </span>
           ))}
         </div>
       </div>
-      <div className="flex h-56 flex-col-reverse justify-between text-xs text-ink/60" dir="ltr">
+      <div
+        className="flex h-56 flex-col-reverse justify-between text-xs text-ink/60"
+        dir="ltr"
+      >
         {ticks.map((t) => (
           <span key={t}>₪{NUM.format(t)}</span>
         ))}

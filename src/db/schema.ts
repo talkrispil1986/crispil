@@ -39,6 +39,10 @@ export const customers = pgTable("customers", {
   address: text("address"),
   // ח.פ. או עוסק מורשה (לחשבוניות בהמשך).
   taxId: text("tax_id"),
+  // המספר של הלקוח בהנהלת החשבונות (למשל במורנינג).
+  accountingRef: text("accounting_ref"),
+  // יתרת לקוח פתוחה מהמערכת הקודמת, בשקלים. תשמש בסיס כשייבנה מודול החיובים.
+  openingBalance: numeric("opening_balance", { precision: 12, scale: 2 }),
   source: text("source").$type<(typeof CUSTOMER_SOURCES)[number]>(),
   // לקוח בארכיון לא מופיע ברשימה הרגילה, אבל נשאר עם כל ההיסטוריה שלו.
   archived: boolean("archived").notNull().default(false),

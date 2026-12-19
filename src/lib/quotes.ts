@@ -42,11 +42,16 @@ export async function listQuotes(status?: QuoteStatus) {
 
 export async function quotesForCustomer(customerId: number) {
   const rows = await db
-    .select(summaryFields)
+    .select({
+      ...summaryFields,
+      // תיאור השורה הראשונה, לעמודת "תיאור" ברשימת המסמכים.
+      description: sql<string | null>`(select ${quoteLines.description} from ${quoteLines}
+        where ${quoteLines.quoteId} = ${sql.raw('"quotes"."id"')} order by ${quoteLines.position}, ${quoteLines.id} limit 1)`,
+    })
     .from(quotes)
     .innerJoin(customers, eq(customers.id, quotes.customerId))
     .where(eq(quotes.customerId, customerId))
-    .orderBy(desc(sql`${quotes.number}::int`));
+    .orderBy(desc(quotes.issuedOn), desc(sql`${quotes.number}::int`));
   return withTotals(rows);
 }
 

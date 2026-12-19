@@ -90,7 +90,7 @@ export async function updateCustomer(_prev: FormState, fd: FormData): Promise<Fo
 
   await db
     .update(customers)
-    .set({ ...c, archived: fd.get("archived") === "on" })
+    .set(c)
     .where(eq(customers.id, id));
   revalidatePath("/customers");
   revalidatePath(`/customers/${id}`);
@@ -150,4 +150,27 @@ export async function updateNextAction(_prev: FormState, fd: FormData): Promise<
   revalidatePath("/customers");
   revalidatePath(`/customers/${id}`);
   return { ok: true, message: nextAction ? "נשמר." : "הפעולה נמחקה." };
+}
+
+// מתג "לקוח פעיל" בראש הכרטיס: כבוי = הלקוח בארכיון.
+export async function setCustomerActive(id: number, active: boolean) {
+  await assertUser();
+  if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid id");
+  await db.update(customers).set({ archived: !active }).where(eq(customers.id, id));
+  revalidatePath("/customers");
+  revalidatePath(`/customers/${id}`);
+}
+
+// לשונית חשבונאות: מספר בהנהלת חשבונות ויתרת לקוח מהמערכת הקודמת.
+export async function updateAccounting(_prev: FormState, fd: FormData): Promise<FormState> {
+  await assertUser();
+  const id = positiveInt(fd, "id");
+  const accountingRef = text(fd, "accountingRef");
+  const raw = text(fd, "openingBalance")?.replace(/[,\s₪]/g, "") ?? null;
+  if (raw !== null && !/^-?\d{1,10}(\.\d{1,2})?$/.test(raw)) return { ok: false, message: "יתרה: מספר, עד 2 ספרות אחרי הנקודה." };
+  if (accountingRef && accountingRef.length > 40) return { ok: false, message: "מספר בהנהלת חשבונות: עד 40 תווים." };
+
+  await db.update(customers).set({ accountingRef, openingBalance: raw }).where(eq(customers.id, id));
+  revalidatePath(`/customers/${id}`);
+  return { ok: true, message: "נשמר." };
 }

@@ -1,10 +1,19 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { field, FormMessage, label, primaryButton, secondaryButton } from "@/components/ui";
 import { formatPhone } from "@/lib/format";
 import { submitWithoutReset } from "@/lib/forms";
-import { addContact, createCustomer, deleteContact, updateContact, updateCustomer, updateNextAction } from "./actions";
+import {
+  addContact,
+  createCustomer,
+  deleteContact,
+  setCustomerActive,
+  updateAccounting,
+  updateContact,
+  updateCustomer,
+  updateNextAction,
+} from "./actions";
 
 type Customer = {
   id: number;
@@ -121,10 +130,6 @@ export function EditCustomerForm({ customer, ...lists }: { customer: Customer } 
     <form onSubmit={submitWithoutReset(action)} className="space-y-5">
       <input type="hidden" name="id" value={customer.id} />
       <CustomerFields customer={customer} {...lists} />
-      <label className="flex items-center gap-2 text-sm text-ink/80">
-        <input type="checkbox" name="archived" defaultChecked={customer.archived} className="h-4 w-4 accent-petrol" />
-        להעביר לארכיון (הלקוח לא יופיע ברשימה הרגילה, וכל ההיסטוריה נשמרת)
-      </label>
       <div className="flex items-center gap-4">
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומרת…" : "שמירה"}
@@ -135,27 +140,86 @@ export function EditCustomerForm({ customer, ...lists }: { customer: Customer } 
   );
 }
 
+// הפעולה הבאה, בשורה אחת מעל לשוניות הכרטיס.
 export function NextActionForm(props: { id: number; nextAction: string | null; nextActionOn: string | null }) {
   const [state, action, pending] = useActionState(updateNextAction, null);
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-3">
+    <form onSubmit={submitWithoutReset(action)} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={props.id} />
-      <label className={label}>
-        מה עושים
-        <input
-          name="nextAction"
-          maxLength={120}
-          defaultValue={props.nextAction ?? ""}
-          placeholder="למשל: שיחת מעקב על ההצעה"
-          className={field}
-        />
-      </label>
-      <label className={label}>
-        עד מתי
-        <input type="date" name="nextActionOn" defaultValue={props.nextActionOn ?? ""} className={field} />
-      </label>
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className={secondaryButton}>
+      <span className="text-sm font-semibold text-ink/70">פעולה הבאה</span>
+      <input
+        name="nextAction"
+        maxLength={120}
+        defaultValue={props.nextAction ?? ""}
+        placeholder="למשל: שיחת מעקב על ההצעה"
+        aria-label="מה עושים"
+        className="h-9 min-w-56 flex-1 rounded-lg border border-black/10 bg-white px-3 text-sm focus:border-petrol focus:outline-none"
+      />
+      <input
+        type="date"
+        name="nextActionOn"
+        defaultValue={props.nextActionOn ?? ""}
+        aria-label="עד מתי"
+        className="h-9 rounded-lg border border-black/10 bg-white px-3 text-sm focus:border-petrol focus:outline-none"
+      />
+      <button type="submit" disabled={pending} className="h-9 rounded-lg px-4 text-sm font-semibold text-petrol ring-1 ring-petrol/30 hover:bg-petrol/5 disabled:opacity-50">
+        {pending ? "שומרת…" : "שמירה"}
+      </button>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+// מתג "לקוח פעיל". כיבוי מעביר לארכיון: הלקוח יורד מהרשימה הרגילה וכל ההיסטוריה נשמרת.
+export function ActiveToggle({ id, active }: { id: number; active: boolean }) {
+  const [on, setOn] = useState(active);
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={pending}
+      title={on ? "כיבוי יעביר את הלקוח לארכיון" : "הלקוח בארכיון. הדלקה תחזיר אותו לרשימה"}
+      onClick={() => {
+        const next = !on;
+        setOn(next);
+        start(() => setCustomerActive(id, next));
+      }}
+      className="inline-flex items-center gap-2 text-sm font-semibold text-ink/80 disabled:opacity-60"
+    >
+      <span className={`relative h-6 w-11 rounded-full transition ${on ? "bg-emerald-500" : "bg-black/20"}`}>
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "start-[22px]" : "start-0.5"}`} />
+      </span>
+      {on ? "לקוח פעיל" : "בארכיון"}
+    </button>
+  );
+}
+
+export function AccountingForm(props: { id: number; accountingRef: string | null; openingBalance: string | null }) {
+  const [state, action, pending] = useActionState(updateAccounting, null);
+  return (
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5">
+      <input type="hidden" name="id" value={props.id} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className={label}>
+          מספר בהנהלת חשבונות
+          <input name="accountingRef" dir="ltr" defaultValue={props.accountingRef ?? ""} className={`${field} text-right`} />
+        </label>
+        <label className={label}>
+          יתרת לקוח (₪)
+          <input
+            name="openingBalance"
+            inputMode="decimal"
+            dir="ltr"
+            defaultValue={props.openingBalance ?? ""}
+            className={`${field} text-right`}
+          />
+          <span className="mt-1 block text-xs font-normal text-ink/50">היתרה הפתוחה מהמערכת הקודמת. תתעדכן אוטומטית כשייבנה מודול החיובים.</span>
+        </label>
+      </div>
+      <div className="flex items-center gap-4">
+        <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומרת…" : "שמירה"}
         </button>
         <FormMessage state={state} />

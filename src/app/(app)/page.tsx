@@ -43,7 +43,7 @@ async function Dashboard() {
             </p>
             {due.length > 0 && (
               <p className="mt-3 text-sm font-semibold text-red-700">
-                {due.length} לידים ממתינים למעקב (
+                {due.length === 1 ? "ליד אחד ממתין" : `${due.length} לידים ממתינים`} למעקב (
                 {due
                   .slice(0, 3)
                   .map((d) => `${d.fullName} ${formatDate(d.nextFollowUp)}`)

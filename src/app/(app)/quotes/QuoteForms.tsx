@@ -1,19 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { useActionState, useState } from "react";
 import { field, FormMessage, label, primaryButton, secondaryButton } from "@/components/ui";
+import { submitWithoutReset } from "@/lib/forms";
 import { formatAgorot, formatRate, lineAgorot, quoteTotals } from "@/lib/money";
 import { createQuote, deleteQuote, saveLines, updateQuote } from "./actions";
-
-// React מאפס טופס אחרי שליחה דרך action, גם כשחוזרת שגיאה, וכך נמחק מה שהוקלד.
-// שליחה דרך onSubmit שומרת את הערכים בטופס עד שהשמירה מצליחה (ואז הטופס נטען מחדש לפי updatedAt).
-function submitWithoutReset(action: (fd: FormData) => void) {
-  return (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    startTransition(() => action(fd));
-  };
-}
 
 type Option = { id: number; name: string };
 type LeadOption = { id: number; fullName: string; customerId: number };

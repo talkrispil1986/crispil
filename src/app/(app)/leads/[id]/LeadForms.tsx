@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { submitWithoutReset } from "@/lib/forms";
 import { convertLead, updateLead, type FormState } from "../actions";
 
 const field = "mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 focus:border-petrol focus:outline-none";
@@ -28,7 +29,7 @@ export function EditLeadForm(props: {
 }) {
   const [state, action, pending] = useActionState(updateLead, null);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5">
       <input type="hidden" name="id" value={props.id} />
       <div className="grid gap-5 sm:grid-cols-3">
         <label className={label}>
@@ -79,7 +80,7 @@ export function ConvertLeadForm(props: { id: number; fullName: string; customerT
   const [state, action, pending] = useActionState(convertLead, null);
   if (state?.ok) return <Message state={state} />;
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5">
       <input type="hidden" name="id" value={props.id} />
       <div className="grid gap-5 sm:grid-cols-3">
         <label className={label}>

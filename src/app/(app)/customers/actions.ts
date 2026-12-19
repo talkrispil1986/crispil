@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { db } from "@/db";
-import { contacts, customers, CUSTOMER_TYPES } from "@/db/schema";
+import { contacts, customers, CUSTOMER_SOURCES, CUSTOMER_TYPES } from "@/db/schema";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -25,13 +25,35 @@ async function assertUser() {
 }
 
 type CustomerType = (typeof CUSTOMER_TYPES)[number];
+type CustomerSource = (typeof CUSTOMER_SOURCES)[number];
+type CustomerInput = {
+  name: string;
+  type: CustomerType | null;
+  area: string | null;
+  address: string | null;
+  taxId: string | null;
+  source: CustomerSource | null;
+  notes: string | null;
+};
 
-function customerFields(fd: FormData): { error: string } | { name: string; type: CustomerType | null; area: string | null; notes: string | null } {
+function customerFields(fd: FormData): { error: string } | CustomerInput {
   const name = text(fd, "name");
   if (!name) return { error: "צריך שם ללקוח." };
   const type = text(fd, "type");
   if (type && !(CUSTOMER_TYPES as readonly string[]).includes(type)) return { error: "סוג לקוח לא תקין." };
-  return { name, type: type as CustomerType | null, area: text(fd, "area"), notes: text(fd, "notes") };
+  const source = text(fd, "source");
+  if (source && !(CUSTOMER_SOURCES as readonly string[]).includes(source)) return { error: "מקור לא תקין." };
+  const taxId = text(fd, "taxId");
+  if (taxId && !/^\d{8,9}$/.test(taxId.replace(/[\s-]/g, ""))) return { error: "ח.פ. או עוסק מורשה: 8 או 9 ספרות." };
+  return {
+    name,
+    type: type as CustomerType | null,
+    area: text(fd, "area"),
+    address: text(fd, "address"),
+    taxId: taxId ? taxId.replace(/[\s-]/g, "") : null,
+    source: source as CustomerSource | null,
+    notes: text(fd, "notes"),
+  };
 }
 
 type ContactInput = { name: string | null; role: string | null; phone: string | null; email: string | null };
@@ -66,7 +88,10 @@ export async function updateCustomer(_prev: FormState, fd: FormData): Promise<Fo
   const c = customerFields(fd);
   if ("error" in c) return { ok: false, message: c.error };
 
-  await db.update(customers).set(c).where(eq(customers.id, id));
+  await db
+    .update(customers)
+    .set({ ...c, archived: fd.get("archived") === "on" })
+    .where(eq(customers.id, id));
   revalidatePath("/customers");
   revalidatePath(`/customers/${id}`);
   return { ok: true, message: "נשמר." };

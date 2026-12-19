@@ -1,6 +1,6 @@
-import type { LEAD_STATUSES, QUOTE_STATUSES } from "@/db/schema";
+import type { JOB_STATUSES, LEAD_STATUSES, QUOTE_STATUSES } from "@/db/schema";
 
-type Status = (typeof LEAD_STATUSES)[number] | (typeof QUOTE_STATUSES)[number];
+type Status = (typeof LEAD_STATUSES)[number] | (typeof QUOTE_STATUSES)[number] | (typeof JOB_STATUSES)[number];
 
 const styles: Record<Status, string> = {
   "חדש": "bg-turquoise/15 text-petrol",
@@ -13,6 +13,10 @@ const styles: Record<Status, string> = {
   "נשלחה": "bg-sand/20 text-[#7a5a2f]",
   "אושרה": "bg-emerald-100 text-emerald-800",
   "נדחתה": "bg-red-50 text-red-800",
+  // עבודות
+  "מתוכננת": "bg-sand/20 text-[#7a5a2f]",
+  "בביצוע": "bg-turquoise/15 text-petrol",
+  "הושלמה": "bg-emerald-100 text-emerald-800",
 };
 
 export function StatusBadge({ status }: { status: string }) {

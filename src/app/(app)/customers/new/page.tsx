@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
-import { CUSTOMER_TYPES } from "@/db/schema";
+import { CUSTOMER_SOURCES, CUSTOMER_TYPES } from "@/db/schema";
 import { card } from "@/components/ui";
 import { NewCustomerForm } from "../CustomerForms";
 
@@ -24,7 +24,7 @@ async function Guarded() {
   if (!(await requireUser())) redirect("/login");
   return (
     <section className={`${card} mt-6`}>
-      <NewCustomerForm types={CUSTOMER_TYPES} />
+      <NewCustomerForm types={CUSTOMER_TYPES} sources={CUSTOMER_SOURCES} />
     </section>
   );
 }

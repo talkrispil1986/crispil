@@ -3,12 +3,24 @@
 import { useActionState, useState } from "react";
 import { field, FormMessage, label, primaryButton, secondaryButton } from "@/components/ui";
 import { formatPhone } from "@/lib/format";
+import { submitWithoutReset } from "@/lib/forms";
 import { addContact, createCustomer, deleteContact, updateContact, updateCustomer } from "./actions";
 
-type Customer = { id: number; name: string; type: string | null; area: string | null; notes: string | null };
+type Customer = {
+  id: number;
+  name: string;
+  type: string | null;
+  area: string | null;
+  address: string | null;
+  taxId: string | null;
+  source: string | null;
+  archived: boolean;
+  notes: string | null;
+};
+type Lists = { types: readonly string[]; sources: readonly string[] };
 type Contact = { id: number; name: string; role: string | null; phone: string | null; email: string | null };
 
-function CustomerFields({ customer, types }: { customer?: Customer; types: readonly string[] }) {
+function CustomerFields({ customer, types, sources }: { customer?: Customer } & Lists) {
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-3">
@@ -28,6 +40,29 @@ function CustomerFields({ customer, types }: { customer?: Customer; types: reado
         <label className={label}>
           עיר או אזור
           <input name="area" defaultValue={customer?.area ?? ""} className={field} />
+        </label>
+        <label className={label}>
+          כתובת
+          <input name="address" defaultValue={customer?.address ?? ""} className={field} />
+        </label>
+        <label className={label}>
+          ח.פ. / עוסק מורשה
+          <input
+            name="taxId"
+            inputMode="numeric"
+            dir="ltr"
+            defaultValue={customer?.taxId ?? ""}
+            className={`${field} text-right`}
+          />
+        </label>
+        <label className={label}>
+          איך הגיע אלינו
+          <select name="source" defaultValue={customer?.source ?? ""} className={field}>
+            <option value="">לא צוין</option>
+            {sources.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
         </label>
       </div>
       <label className={label}>
@@ -61,11 +96,11 @@ function ContactFields({ contact }: { contact?: Contact }) {
   );
 }
 
-export function NewCustomerForm({ types }: { types: readonly string[] }) {
+export function NewCustomerForm(lists: Lists) {
   const [state, action, pending] = useActionState(createCustomer, null);
   return (
-    <form action={action} className="space-y-6">
-      <CustomerFields types={types} />
+    <form onSubmit={submitWithoutReset(action)} className="space-y-6">
+      <CustomerFields {...lists} />
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-petrol">איש קשר ראשון (לא חובה)</legend>
         <ContactFields />
@@ -80,12 +115,16 @@ export function NewCustomerForm({ types }: { types: readonly string[] }) {
   );
 }
 
-export function EditCustomerForm({ customer, types }: { customer: Customer; types: readonly string[] }) {
+export function EditCustomerForm({ customer, ...lists }: { customer: Customer } & Lists) {
   const [state, action, pending] = useActionState(updateCustomer, null);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5">
       <input type="hidden" name="id" value={customer.id} />
-      <CustomerFields customer={customer} types={types} />
+      <CustomerFields customer={customer} {...lists} />
+      <label className="flex items-center gap-2 text-sm text-ink/80">
+        <input type="checkbox" name="archived" defaultChecked={customer.archived} className="h-4 w-4 accent-petrol" />
+        להעביר לארכיון (הלקוח לא יופיע ברשימה הרגילה, וכל ההיסטוריה נשמרת)
+      </label>
       <div className="flex items-center gap-4">
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומרת…" : "שמירה"}
@@ -115,7 +154,7 @@ export function AddContactForm({ customerId }: { customerId: number }) {
     );
   }
   return (
-    <form action={action} className="space-y-4 rounded-xl bg-bg p-4">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-4 rounded-xl bg-bg p-4">
       <input type="hidden" name="customerId" value={customerId} />
       <ContactFields />
       <div className="flex items-center gap-4">
@@ -143,7 +182,7 @@ export function ContactRow({ customerId, contact }: { customerId: number; contac
   if (editing) {
     return (
       <li className="py-4">
-        <form action={action} className="space-y-4">
+        <form onSubmit={submitWithoutReset(action)} className="space-y-4">
           <input type="hidden" name="customerId" value={customerId} />
           <input type="hidden" name="contactId" value={contact.id} />
           <ContactFields contact={contact} />

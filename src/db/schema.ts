@@ -13,6 +13,7 @@ import {
 // הסטטוסים נשמרים כטקסט ומוגדרים כאן, כדי שאפשר יהיה לשנות אותם בלי לשנות את מבנה המסד.
 export const LEAD_STATUSES = ["חדש", "נוצר קשר", "הצעה נשלחה", "נסגר", "לא רלוונטי"] as const;
 export const CUSTOMER_TYPES = ["פרטי", "עסקי", "מוסדי"] as const;
+export const CUSTOMER_SOURCES = ["ליד מהאתר", "המלצה", "מכרז", "פנייה ישירה", "אחר"] as const;
 export const QUOTE_STATUSES = ["טיוטה", "נשלחה", "אושרה", "נדחתה"] as const;
 export const JOB_STATUSES = ["מתוכננת", "בביצוע", "הושלמה"] as const;
 
@@ -35,6 +36,12 @@ export const customers = pgTable("customers", {
   name: text("name").notNull(),
   type: text("type").$type<(typeof CUSTOMER_TYPES)[number]>(),
   area: text("area"),
+  address: text("address"),
+  // ח.פ. או עוסק מורשה (לחשבוניות בהמשך).
+  taxId: text("tax_id"),
+  source: text("source").$type<(typeof CUSTOMER_SOURCES)[number]>(),
+  // לקוח בארכיון לא מופיע ברשימה הרגילה, אבל נשאר עם כל ההיסטוריה שלו.
+  archived: boolean("archived").notNull().default(false),
   notes: text("notes"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

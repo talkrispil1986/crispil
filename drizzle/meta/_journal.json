@@ -15,6 +15,13 @@
       "when": 1797698562566,
       "tag": "0001_quote_vat_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797700187580,
+      "tag": "0002_customer_fields",
+      "breakpoints": true
     }
   ]
 }

@@ -72,6 +72,7 @@ export async function convertLead(_prev: FormState, fd: FormData): Promise<FormS
       name,
       type: type as (typeof CUSTOMER_TYPES)[number] | null,
       area: text(fd, "area"),
+      source: "ליד מהאתר",
       notes: lead.callSummary,
     })
     .returning({ id: customers.id });

@@ -4,11 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/Icon";
 
+// כל הקטגוריות מהעיצוב. עמוד שעוד לא נבנה מציג "בבנייה" (components/ComingSoon).
 export const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "דשבורד", icon: "dashboard" },
   { href: "/leads", label: "לידים ופניות", icon: "leads" },
   { href: "/customers", label: "לקוחות", icon: "customer" },
   { href: "/quotes", label: "הצעות מחיר", icon: "quote" },
+  { href: "/jobs", label: "עבודות ופרויקטים", icon: "job" },
+  { href: "/calendar", label: "יומן עבודה", icon: "calendar" },
+  { href: "/tasks", label: "משימות ומעקבים", icon: "tasks" },
+  { href: "/billing", label: "חיובים וגבייה", icon: "billing" },
+  { href: "/team", label: "צוות", icon: "team" },
+  { href: "/agents", label: "סוכנים", icon: "agent" },
+  { href: "/reports", label: "דוחות ונתונים", icon: "reports" },
+  { href: "/settings", label: "הגדרות", icon: "settings" },
 ];
 
 const base = "flex items-center gap-3 rounded-xl px-4 py-2.5 text-[15px] transition";

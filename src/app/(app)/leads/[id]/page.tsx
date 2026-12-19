@@ -75,8 +75,13 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section className={card}>
-        <h2 className="mb-5 text-lg font-semibold text-petrol">טיפול בליד</h2>
+        <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold text-petrol">טיפול בליד</h2>
+          <p className="text-sm text-ink/50">עודכן לאחרונה: {formatDateTime(lead.updatedAt)}</p>
+        </div>
+        {/* key: אחרי כל שמירה הטופס נטען מחדש עם הערכים מהמסד, כדי שלא יוצגו ערכים ישנים. */}
         <EditLeadForm
+          key={lead.updatedAt.toISOString()}
           id={lead.id}
           status={lead.status}
           statuses={LEAD_STATUSES}

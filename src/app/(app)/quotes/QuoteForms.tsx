@@ -1,9 +1,19 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { field, FormMessage, label, primaryButton, secondaryButton } from "@/components/ui";
 import { formatAgorot, formatRate, lineAgorot, quoteTotals } from "@/lib/money";
 import { createQuote, deleteQuote, saveLines, updateQuote } from "./actions";
+
+// React מאפס טופס אחרי שליחה דרך action, גם כשחוזרת שגיאה, וכך נמחק מה שהוקלד.
+// שליחה דרך onSubmit שומרת את הערכים בטופס עד שהשמירה מצליחה (ואז הטופס נטען מחדש לפי updatedAt).
+function submitWithoutReset(action: (fd: FormData) => void) {
+  return (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  };
+}
 
 type Option = { id: number; name: string };
 type LeadOption = { id: number; fullName: string; customerId: number };
@@ -20,7 +30,7 @@ export function NewQuoteForm(props: {
   const leads = props.leads.filter((l) => String(l.customerId) === customerId);
 
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className={label}>
           לקוח
@@ -96,7 +106,7 @@ export function QuoteDetailsForm(props: {
   const { quote } = props;
   const [state, action, pending] = useActionState(updateQuote, null);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5">
       <input type="hidden" name="id" value={quote.id} />
       <div className="grid gap-5 sm:grid-cols-4">
         <label className={label}>
@@ -224,7 +234,7 @@ export function LinesEditor(props: { quoteId: number; vatRate: string; editable:
   }
 
   return (
-    <form action={action}>
+    <form onSubmit={submitWithoutReset(action)}>
       <input type="hidden" name="id" value={props.quoteId} />
       <input
         type="hidden"

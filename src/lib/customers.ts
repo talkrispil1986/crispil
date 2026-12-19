@@ -33,7 +33,8 @@ export const CUSTOMER_STATUSES = ["פעיל", "הצעת מחיר", "ממתין �
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 export const ATTENTION = "דורשים טיפול";
 export const IN_PROCESS = "בתהליך התקשרות"; // הצעת מחיר או ממתין למענה
-export const STATUS_FILTERS = [...CUSTOMER_STATUSES, IN_PROCESS, ATTENTION] as const;
+export const OPEN_BALANCE = "עם יתרה פתוחה";
+export const STATUS_FILTERS = [...CUSTOMER_STATUSES, IN_PROCESS, ATTENTION, OPEN_BALANCE] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 export function isStatusFilter(v: unknown): v is StatusFilter {
@@ -92,6 +93,8 @@ function customerWhere(f: CustomerFilters, today: string) {
     f.area ? eq(customers.area, f.area) : undefined,
     f.status === ATTENTION
       ? attentionSql(today)
+      : f.status === OPEN_BALANCE
+        ? sql`${customers.openingBalance} > 0`
       : f.status === IN_PROCESS
         ? sql`${statusSql} in ('הצעת מחיר', 'ממתין למענה')`
         : f.status

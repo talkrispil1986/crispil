@@ -1,16 +1,21 @@
-import type { LEAD_STATUSES } from "@/db/schema";
+import type { LEAD_STATUSES, QUOTE_STATUSES } from "@/db/schema";
 
-type LeadStatus = (typeof LEAD_STATUSES)[number];
+type Status = (typeof LEAD_STATUSES)[number] | (typeof QUOTE_STATUSES)[number];
 
-const styles: Record<LeadStatus, string> = {
+const styles: Record<Status, string> = {
   "חדש": "bg-turquoise/15 text-petrol",
   "נוצר קשר": "bg-sand/20 text-[#7a5a2f]",
   "הצעה נשלחה": "bg-petrol/10 text-petrol",
   "נסגר": "bg-emerald-100 text-emerald-800",
   "לא רלוונטי": "bg-black/5 text-ink/60",
+  // הצעות מחיר
+  "טיוטה": "bg-black/5 text-ink/70",
+  "נשלחה": "bg-sand/20 text-[#7a5a2f]",
+  "אושרה": "bg-emerald-100 text-emerald-800",
+  "נדחתה": "bg-red-50 text-red-800",
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  const cls = styles[status as LeadStatus] ?? "bg-black/5 text-ink/70";
+  const cls = styles[status as Status] ?? "bg-black/5 text-ink/70";
   return <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${cls}`}>{status}</span>;
 }

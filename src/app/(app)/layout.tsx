@@ -5,6 +5,7 @@ const nav = [
   { href: "/", label: "ראשי" },
   { href: "/leads", label: "לידים" },
   { href: "/customers", label: "לקוחות" },
+  { href: "/quotes", label: "הצעות מחיר" },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

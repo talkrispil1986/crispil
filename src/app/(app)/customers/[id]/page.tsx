@@ -3,10 +3,12 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { CUSTOMER_TYPES } from "@/db/schema";
+import { QuotesTable } from "@/components/QuotesTable";
 import { StatusBadge } from "@/components/StatusBadge";
-import { card } from "@/components/ui";
+import { card, secondaryButton } from "@/components/ui";
 import { getCustomer } from "@/lib/customers";
 import { formatDateTime } from "@/lib/format";
+import { quotesForCustomer } from "@/lib/quotes";
 import { AddContactForm, ContactRow, EditCustomerForm } from "../CustomerForms";
 
 type Params = Promise<{ id: string }>;
@@ -29,7 +31,7 @@ async function Customer({ params }: { params: Params }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
 
-  const data = await getCustomer(id);
+  const [data, quotes] = await Promise.all([getCustomer(id), quotesForCustomer(id)]);
   if (!data) notFound();
   const { customer, contacts, leads } = data;
 
@@ -40,6 +42,22 @@ async function Customer({ params }: { params: Params }) {
         {customer.type && <span className="text-ink/60">{customer.type}</span>}
         {customer.area && <span className="text-ink/60">· {customer.area}</span>}
       </div>
+
+      <section className={card}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-petrol">הצעות מחיר</h2>
+          <Link href={`/quotes/new?customer=${customer.id}`} className={secondaryButton}>
+            + הצעת מחיר
+          </Link>
+        </div>
+        {quotes.length === 0 ? (
+          <p className="text-ink/60">עוד אין הצעות מחיר ללקוח הזה.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <QuotesTable rows={quotes} />
+          </div>
+        )}
+      </section>
 
       <section className={card}>
         <h2 className="mb-2 text-lg font-semibold text-petrol">אנשי קשר</h2>
@@ -86,7 +104,7 @@ async function Customer({ params }: { params: Params }) {
             ))}
           </ul>
         )}
-        <p className="mt-4 text-sm text-ink/50">הצעות מחיר ועבודות יופיעו כאן בשלבים 5 ו-6.</p>
+        <p className="mt-4 text-sm text-ink/50">עבודות יופיעו כאן בשלב 6.</p>
       </section>
     </div>
   );

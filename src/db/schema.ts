@@ -94,6 +94,8 @@ export const quotes = pgTable(
     issuedOn: date("issued_on").notNull(),
     validUntil: date("valid_until"),
     status: text("status").$type<(typeof QUOTE_STATUSES)[number]>().notNull().default("טיוטה"),
+    // שיעור המע"מ (באחוזים) נשמר בכל הצעה ברגע יצירתה, כדי ששינוי עתידי בשיעור לא ישנה הצעות קיימות.
+    vatRate: numeric("vat_rate", { precision: 5, scale: 2 }).notNull(),
     notes: text("notes"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

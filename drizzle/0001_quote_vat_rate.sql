@@ -1,0 +1,1 @@
+ALTER TABLE "quotes" ADD COLUMN "vat_rate" numeric(5, 2) NOT NULL;

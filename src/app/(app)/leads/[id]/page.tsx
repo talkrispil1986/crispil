@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { CUSTOMER_TYPES, LEAD_STATUSES } from "@/db/schema";
 import { StatusBadge } from "@/components/StatusBadge";
+import { secondaryButton } from "@/components/ui";
 import { formatDateTime, formatPhone } from "@/lib/format";
 import { getLead, listServices } from "@/lib/leads";
 import { ConvertLeadForm, EditLeadForm } from "./LeadForms";
@@ -95,12 +96,17 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
       <section className={card}>
         <h2 className="mb-5 text-lg font-semibold text-petrol">המרה ללקוח</h2>
         {lead.customerId ? (
-          <p>
-            הליד הומר ללקוח:{" "}
-            <Link href={`/customers/${lead.customerId}`} className="font-semibold text-petrol hover:underline">
-              {row.customerName}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p>
+              הליד הומר ללקוח:{" "}
+              <Link href={`/customers/${lead.customerId}`} className="font-semibold text-petrol hover:underline">
+                {row.customerName}
+              </Link>
+            </p>
+            <Link href={`/quotes/new?customer=${lead.customerId}&lead=${lead.id}`} className={secondaryButton}>
+              + הצעת מחיר
             </Link>
-          </p>
+          </div>
         ) : (
           <ConvertLeadForm id={lead.id} fullName={lead.fullName} customerTypes={CUSTOMER_TYPES} />
         )}

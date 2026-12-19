@@ -12,7 +12,7 @@ import { getCustomer } from "@/lib/customers";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
 import { formatAgorot } from "@/lib/money";
 import { quotesForCustomer } from "@/lib/quotes";
-import { AddContactForm, ContactRow, EditCustomerForm } from "../CustomerForms";
+import { AddContactForm, ContactRow, EditCustomerForm, NextActionForm } from "../CustomerForms";
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ tab?: string }>;
@@ -69,6 +69,7 @@ async function Customer({ params, searchParams }: { params: Params; searchParams
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold">{customer.name}</h1>
+            <StatusBadge status={customer.status} />
             {customer.type && (
               <span className="rounded-full bg-petrol/10 px-3 py-1 text-xs font-semibold text-petrol">{customer.type}</span>
             )}
@@ -156,7 +157,14 @@ async function Customer({ params, searchParams }: { params: Params; searchParams
               )}
             </section>
             <section className={card}>
-              <h2 className="mb-4 text-lg font-semibold text-petrol">איש קשר ראשי</h2>
+              <h2 className="mb-4 text-lg font-semibold text-petrol">פעולה הבאה</h2>
+              <NextActionForm
+                key={customer.updatedAt.toISOString()}
+                id={customer.id}
+                nextAction={customer.nextAction}
+                nextActionOn={customer.nextActionOn}
+              />
+              <h2 className="mb-4 mt-6 border-t border-black/5 pt-6 text-lg font-semibold text-petrol">איש קשר ראשי</h2>
               {main ? (
                 <div className="space-y-1">
                   <p className="font-semibold">

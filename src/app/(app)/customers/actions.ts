@@ -135,3 +135,19 @@ export async function deleteContact(fd: FormData) {
   revalidatePath(`/customers/${customerId}`);
   revalidatePath("/customers");
 }
+
+// הפעולה הבאה מול הלקוח: טקסט קצר ותאריך (אופציונלי). שניהם ריקים = אין פעולה מתוכננת.
+export async function updateNextAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  await assertUser();
+  const id = positiveInt(fd, "id");
+  const nextAction = text(fd, "nextAction");
+  const nextActionOn = text(fd, "nextActionOn");
+  if (nextActionOn && !/^\d{4}-\d{2}-\d{2}$/.test(nextActionOn)) return { ok: false, message: "תאריך לא תקין." };
+  if (nextActionOn && !nextAction) return { ok: false, message: "כתבי מה הפעולה, לא רק מתי." };
+  if (nextAction && nextAction.length > 120) return { ok: false, message: "עד 120 תווים." };
+
+  await db.update(customers).set({ nextAction, nextActionOn }).where(eq(customers.id, id));
+  revalidatePath("/customers");
+  revalidatePath(`/customers/${id}`);
+  return { ok: true, message: nextAction ? "נשמר." : "הפעולה נמחקה." };
+}

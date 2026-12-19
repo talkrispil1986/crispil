@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { field, FormMessage, label, primaryButton, secondaryButton } from "@/components/ui";
 import { formatPhone } from "@/lib/format";
 import { submitWithoutReset } from "@/lib/forms";
-import { addContact, createCustomer, deleteContact, updateContact, updateCustomer } from "./actions";
+import { addContact, createCustomer, deleteContact, updateContact, updateCustomer, updateNextAction } from "./actions";
 
 type Customer = {
   id: number;
@@ -127,6 +127,35 @@ export function EditCustomerForm({ customer, ...lists }: { customer: Customer } 
       </label>
       <div className="flex items-center gap-4">
         <button type="submit" disabled={pending} className={primaryButton}>
+          {pending ? "שומרת…" : "שמירה"}
+        </button>
+        <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function NextActionForm(props: { id: number; nextAction: string | null; nextActionOn: string | null }) {
+  const [state, action, pending] = useActionState(updateNextAction, null);
+  return (
+    <form onSubmit={submitWithoutReset(action)} className="space-y-3">
+      <input type="hidden" name="id" value={props.id} />
+      <label className={label}>
+        מה עושים
+        <input
+          name="nextAction"
+          maxLength={120}
+          defaultValue={props.nextAction ?? ""}
+          placeholder="למשל: שיחת מעקב על ההצעה"
+          className={field}
+        />
+      </label>
+      <label className={label}>
+        עד מתי
+        <input type="date" name="nextActionOn" defaultValue={props.nextActionOn ?? ""} className={field} />
+      </label>
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={pending} className={secondaryButton}>
           {pending ? "שומרת…" : "שמירה"}
         </button>
         <FormMessage state={state} />

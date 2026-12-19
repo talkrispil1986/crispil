@@ -105,7 +105,7 @@ async function Customer({ params, searchParams }: { params: Params; searchParams
         </div>
       </header>
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-black/10" aria-label="לשוניות כרטיס לקוח">
+      <nav className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-black/10" aria-label="לשוניות כרטיס לקוח">
         {TABS.map((t) => {
           const on = t.key === tab;
           const n = counts[t.key];

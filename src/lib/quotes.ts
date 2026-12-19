@@ -10,8 +10,9 @@ export function isQuoteStatus(v: unknown): v is QuoteStatus {
 }
 
 // סכום ביניים באגורות, מחושב במסד עם אותו עיגול כמו lineAgorot.
+// מזהה ההצעה כתוב במפורש עם שם הטבלה, כדי שלא יתפרש כעמודה של quote_lines.
 const subtotalSql = sql<number>`(select coalesce(sum(round(${quoteLines.quantity} * ${quoteLines.unitPrice} * 100)), 0)::int
-  from ${quoteLines} where ${quoteLines.quoteId} = ${quotes.id})`;
+  from ${quoteLines} where ${quoteLines.quoteId} = ${sql.raw('"quotes"."id"')})`;
 
 const summaryFields = {
   id: quotes.id,

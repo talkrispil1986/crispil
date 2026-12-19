@@ -8,20 +8,24 @@ export function isCustomerType(v: unknown): v is CustomerType {
   return typeof v === "string" && (CUSTOMER_TYPES as readonly string[]).includes(v);
 }
 
+// מזהה הלקוח מהשאילתה החיצונית. Drizzle כותב עמודות בלי שם טבלה בשאילתה על טבלה אחת,
+// ובתוך תת-שאילתה "id" היה מתפרש כעמודה של הטבלה הפנימית. לכן כותבים אותו במפורש.
+const CID = sql.raw('"customers"."id"');
+
 // "פתוחה" = טיוטה או נשלחה. "פעילה" = מתוכננת או בביצוע.
 const openQuoteSql = sql`${quotes.status} in ('טיוטה', 'נשלחה')`;
 const activeJobSql = sql`${jobs.status} in ('מתוכננת', 'בביצוע')`;
 
-const openQuotesCount = sql<number>`(select count(*)::int from ${quotes} where ${quotes.customerId} = ${customers.id} and ${openQuoteSql})`;
-const activeJobsCount = sql<number>`(select count(*)::int from ${jobs} where ${jobs.customerId} = ${customers.id} and ${activeJobSql})`;
+const openQuotesCount = sql<number>`(select count(*)::int from ${quotes} where ${quotes.customerId} = ${CID} and ${openQuoteSql})`;
+const activeJobsCount = sql<number>`(select count(*)::int from ${jobs} where ${jobs.customerId} = ${CID} and ${activeJobSql})`;
 
 // הפעילות האחרונה: העדכון המאוחר ביותר בלקוח, באנשי הקשר, בהצעות, בעבודות או בלידים שלו.
 const lastActivity = sql<string>`greatest(
   ${customers.updatedAt},
-  (select max(${contacts.updatedAt}) from ${contacts} where ${contacts.customerId} = ${customers.id}),
-  (select max(${quotes.updatedAt}) from ${quotes} where ${quotes.customerId} = ${customers.id}),
-  (select max(${jobs.updatedAt}) from ${jobs} where ${jobs.customerId} = ${customers.id}),
-  (select max(${leads.updatedAt}) from ${leads} where ${leads.customerId} = ${customers.id})
+  (select max(${contacts.updatedAt}) from ${contacts} where ${contacts.customerId} = ${CID}),
+  (select max(${quotes.updatedAt}) from ${quotes} where ${quotes.customerId} = ${CID}),
+  (select max(${jobs.updatedAt}) from ${jobs} where ${jobs.customerId} = ${CID}),
+  (select max(${leads.updatedAt}) from ${leads} where ${leads.customerId} = ${CID})
 )`;
 
 export type CustomerFilters = { q?: string; type?: CustomerType; area?: string; archived?: boolean };
@@ -36,9 +40,9 @@ export async function listCustomers(f: CustomerFilters = {}) {
       name: customers.name,
       type: customers.type,
       area: customers.area,
-      contactCount: sql<number>`(select count(*)::int from ${contacts} where ${contacts.customerId} = ${customers.id})`,
-      mainContact: sql<string | null>`(select ${contacts.name} from ${contacts} where ${contacts.customerId} = ${customers.id} order by ${contacts.id} limit 1)`,
-      mainPhone: sql<string | null>`(select ${contacts.phone} from ${contacts} where ${contacts.customerId} = ${customers.id} order by ${contacts.id} limit 1)`,
+      contactCount: sql<number>`(select count(*)::int from ${contacts} where ${contacts.customerId} = ${CID})`,
+      mainContact: sql<string | null>`(select ${contacts.name} from ${contacts} where ${contacts.customerId} = ${CID} order by ${contacts.id} limit 1)`,
+      mainPhone: sql<string | null>`(select ${contacts.phone} from ${contacts} where ${contacts.customerId} = ${CID} order by ${contacts.id} limit 1)`,
       openQuotes: openQuotesCount,
       activeJobs: activeJobsCount,
       lastActivity,
@@ -54,7 +58,7 @@ export async function listCustomers(f: CustomerFilters = {}) {
               ilike(customers.name, pattern),
               ilike(customers.area, pattern),
               ilike(customers.taxId, pattern),
-              sql`exists (select 1 from ${contacts} where ${contacts.customerId} = ${customers.id}
+              sql`exists (select 1 from ${contacts} where ${contacts.customerId} = ${CID}
                  and (${contacts.name} ilike ${pattern} or ${contacts.phone} ilike ${pattern} or ${contacts.email} ilike ${pattern}))`,
             )
           : undefined,

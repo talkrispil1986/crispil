@@ -1,0 +1,139 @@
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+// הסטטוסים נשמרים כטקסט ומוגדרים כאן, כדי שאפשר יהיה לשנות אותם בלי לשנות את מבנה המסד.
+export const LEAD_STATUSES = ["חדש", "נוצר קשר", "הצעה נשלחה", "נסגר", "לא רלוונטי"] as const;
+export const CUSTOMER_TYPES = ["פרטי", "עסקי", "מוסדי"] as const;
+export const QUOTE_STATUSES = ["טיוטה", "נשלחה", "אושרה", "נדחתה"] as const;
+export const JOB_STATUSES = ["מתוכננת", "בביצוע", "הושלמה"] as const;
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+export const services = pgTable("services", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+});
+
+export const customers = pgTable("customers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").$type<(typeof CUSTOMER_TYPES)[number]>(),
+  area: text("area"),
+  notes: text("notes"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const contacts = pgTable(
+  "contacts",
+  {
+    id: serial("id").primaryKey(),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: text("role"),
+    phone: text("phone"),
+    email: text("email"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("contacts_customer_idx").on(t.customerId)],
+);
+
+export const leads = pgTable(
+  "leads",
+  {
+    id: serial("id").primaryKey(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    fullName: text("full_name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+    message: text("message"),
+    privacyConsent: boolean("privacy_consent").notNull().default(false),
+    sourcePageTitle: text("source_page_title"),
+    sourcePageUrl: text("source_page_url"),
+    serviceId: integer("service_id").references(() => services.id, { onDelete: "set null" }),
+    status: text("status").$type<(typeof LEAD_STATUSES)[number]>().notNull().default("חדש"),
+    callSummary: text("call_summary"),
+    nextFollowUp: date("next_follow_up"),
+    customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    // מזהה קבוע מהמקור (למשל שורה בגיליון), כדי שייבוא חוזר לא ייצור כפילויות.
+    importKey: text("import_key").unique(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("leads_status_idx").on(t.status), index("leads_received_idx").on(t.receivedAt)],
+);
+
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: serial("id").primaryKey(),
+    number: text("number").notNull().unique(),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    leadId: integer("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    issuedOn: date("issued_on").notNull(),
+    validUntil: date("valid_until"),
+    status: text("status").$type<(typeof QUOTE_STATUSES)[number]>().notNull().default("טיוטה"),
+    notes: text("notes"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("quotes_customer_idx").on(t.customerId)],
+);
+
+export const quoteLines = pgTable(
+  "quote_lines",
+  {
+    id: serial("id").primaryKey(),
+    quoteId: integer("quote_id")
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    description: text("description").notNull(),
+    quantity: numeric("quantity", { precision: 12, scale: 2 }).notNull().default("1"),
+    unit: text("unit"),
+    unitPrice: numeric("unit_price", { precision: 12, scale: 2 }).notNull().default("0"),
+  },
+  (t) => [index("quote_lines_quote_idx").on(t.quoteId)],
+);
+
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    quoteId: integer("quote_id").references(() => quotes.id, { onDelete: "set null" }),
+    serviceId: integer("service_id").references(() => services.id, { onDelete: "set null" }),
+    location: text("location"),
+    status: text("status").$type<(typeof JOB_STATUSES)[number]>().notNull().default("מתוכננת"),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
+    notes: text("notes"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("jobs_customer_idx").on(t.customerId)],
+);

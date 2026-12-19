@@ -179,6 +179,7 @@ export function ActiveToggle({ id, active }: { id: number; active: boolean }) {
       type="button"
       role="switch"
       aria-checked={on}
+      aria-label="לקוח פעיל"
       disabled={pending}
       title={on ? "כיבוי יעביר את הלקוח לארכיון" : "הלקוח בארכיון. הדלקה תחזיר אותו לרשימה"}
       onClick={() => {

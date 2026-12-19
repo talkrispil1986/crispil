@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound, redirect } from "next/navigation";
+import { requireUser } from "@/auth";
+import { CUSTOMER_TYPES, LEAD_STATUSES } from "@/db/schema";
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatDateTime, formatPhone } from "@/lib/format";
+import { getLead, listServices } from "@/lib/leads";
+import { ConvertLeadForm, EditLeadForm } from "./LeadForms";
+
+export default function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <>
+      <Link href="/leads" className="text-sm text-petrol hover:underline">
+        → חזרה ללידים
+      </Link>
+      <Suspense fallback={<p className="mt-6 text-ink/60">טוען…</p>}>
+        <Lead params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+const card = "rounded-2xl bg-white p-6 ring-1 ring-black/5";
+
+async function Lead({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requireUser())) redirect("/login");
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) notFound();
+
+  const [row, services] = await Promise.all([getLead(id), listServices()]);
+  if (!row) notFound();
+  const { lead } = row;
+
+  return (
+    <div className="mt-4 space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">{lead.fullName}</h1>
+        <StatusBadge status={lead.status} />
+      </div>
+
+      <section className={card}>
+        <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <Item label="טלפון">
+            {lead.phone ? (
+              <a href={`tel:${lead.phone}`} dir="ltr" className="text-petrol hover:underline">
+                {formatPhone(lead.phone)}
+              </a>
+            ) : (
+              "—"
+            )}
+          </Item>
+          <Item label="מייל">
+            {lead.email ? (
+              <a href={`mailto:${lead.email}`} dir="ltr" className="text-petrol hover:underline">
+                {lead.email}
+              </a>
+            ) : (
+              "—"
+            )}
+          </Item>
+          <Item label="התקבל">{formatDateTime(lead.receivedAt)}</Item>
+          <Item label="אישור מדיניות פרטיות">{lead.privacyConsent ? "כן" : "לא"}</Item>
+          <Item label="הגיע מעמוד">
+            {lead.sourcePageUrl ? (
+              <a href={lead.sourcePageUrl} target="_blank" rel="noreferrer" className="text-petrol hover:underline">
+                {lead.sourcePageTitle ?? lead.sourcePageUrl}
+              </a>
+            ) : (
+              (lead.sourcePageTitle ?? "—")
+            )}
+          </Item>
+          <Item label="הודעה מהטופס">{lead.message ?? <span className="text-ink/40">ריק</span>}</Item>
+        </dl>
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-5 text-lg font-semibold text-petrol">טיפול בליד</h2>
+        <EditLeadForm
+          id={lead.id}
+          status={lead.status}
+          statuses={LEAD_STATUSES}
+          serviceId={lead.serviceId}
+          services={services}
+          nextFollowUp={lead.nextFollowUp}
+          callSummary={lead.callSummary}
+        />
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-5 text-lg font-semibold text-petrol">המרה ללקוח</h2>
+        {lead.customerId ? (
+          <p>
+            הליד הומר ללקוח: <strong>{row.customerName}</strong>. מסך הלקוחות ייבנה בשלב 4.
+          </p>
+        ) : (
+          <ConvertLeadForm id={lead.id} fullName={lead.fullName} customerTypes={CUSTOMER_TYPES} />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Item({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-ink/60">{label}</dt>
+      <dd className="mt-1">{children}</dd>
+    </div>
+  );
+}

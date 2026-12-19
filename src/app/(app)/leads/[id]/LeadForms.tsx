@@ -1,0 +1,122 @@
+"use client";
+
+import { useActionState } from "react";
+import { convertLead, updateLead, type FormState } from "../actions";
+
+const field = "mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 focus:border-petrol focus:outline-none";
+const label = "block text-sm font-semibold text-ink/80";
+const primary =
+  "rounded-full bg-petrol px-6 py-2 font-semibold text-white transition hover:bg-ink disabled:opacity-50";
+
+function Message({ state }: { state: FormState }) {
+  if (!state) return null;
+  return (
+    <p role="status" className={`text-sm ${state.ok ? "text-emerald-700" : "text-red-700"}`}>
+      {state.message}
+    </p>
+  );
+}
+
+export function EditLeadForm(props: {
+  id: number;
+  status: string;
+  statuses: readonly string[];
+  serviceId: number | null;
+  services: { id: number; name: string }[];
+  nextFollowUp: string | null;
+  callSummary: string | null;
+}) {
+  const [state, action, pending] = useActionState(updateLead, null);
+  return (
+    <form action={action} className="space-y-5">
+      <input type="hidden" name="id" value={props.id} />
+      <div className="grid gap-5 sm:grid-cols-3">
+        <label className={label}>
+          סטטוס
+          <select name="status" defaultValue={props.status} className={field}>
+            {props.statuses.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label className={label}>
+          שירות
+          <select name="serviceId" defaultValue={props.serviceId ?? ""} className={field}>
+            <option value="">לא ידוע</option>
+            {props.services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={label}>
+          מעקב הבא
+          <input type="date" name="nextFollowUp" defaultValue={props.nextFollowUp ?? ""} className={field} />
+        </label>
+      </div>
+      <label className={label}>
+        סיכום שיחה
+        <textarea
+          name="callSummary"
+          rows={6}
+          defaultValue={props.callSummary ?? ""}
+          placeholder="מה סוכם, מה הלקוח צריך, מה הצעד הבא"
+          className={field}
+        />
+      </label>
+      <div className="flex items-center gap-4">
+        <button type="submit" disabled={pending} className={primary}>
+          {pending ? "שומרת…" : "שמירה"}
+        </button>
+        <Message state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function ConvertLeadForm(props: { id: number; fullName: string; customerTypes: readonly string[] }) {
+  const [state, action, pending] = useActionState(convertLead, null);
+  if (state?.ok) return <Message state={state} />;
+  return (
+    <form action={action} className="space-y-5">
+      <input type="hidden" name="id" value={props.id} />
+      <div className="grid gap-5 sm:grid-cols-3">
+        <label className={label}>
+          שם הלקוח
+          <input name="customerName" required defaultValue={props.fullName} className={field} />
+        </label>
+        <label className={label}>
+          סוג
+          <select name="customerType" defaultValue="" className={field}>
+            <option value="">לא צוין</option>
+            {props.customerTypes.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label className={label}>
+          עיר או אזור
+          <input name="area" className={field} />
+        </label>
+        <label className={label}>
+          איש קשר
+          <input name="contactName" defaultValue={props.fullName} className={field} />
+        </label>
+        <label className={label}>
+          תפקיד
+          <input name="contactRole" className={field} />
+        </label>
+      </div>
+      <p className="text-sm text-ink/60">
+        הטלפון והמייל של הליד עוברים לאיש הקשר. אם הלקוח הוא חברה, כתבי את שם החברה בשם הלקוח.
+      </p>
+      <div className="flex items-center gap-4">
+        <button type="submit" disabled={pending} className={primary}>
+          {pending ? "יוצרת…" : "יצירת לקוח"}
+        </button>
+        <Message state={state} />
+      </div>
+    </form>
+  );
+}

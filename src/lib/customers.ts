@@ -28,7 +28,7 @@ const lastActivity = sql<string>`greatest(
 // מצב הלקוח מחושב מההצעות והעבודות שלו, לפי סדר העדיפות הזה:
 // פעיל = עבודה מתוכננת או בביצוע, או הצעה שאושרה ועוד לא נפתחה לה עבודה.
 // ממתין למענה = הצעה שנשלחה. הצעת מחיר = הצעה בטיוטה.
-// ליד חדש = נפתח ב-30 הימים האחרונים ואין לו עדיין הצעות ועבודות. אחרת: לא פעיל.
+// ליד חדש = הגיע מליד שהתקבל ב-30 הימים האחרונים, ואין לו עדיין הצעות ועבודות. אחרת: לא פעיל.
 export const CUSTOMER_STATUSES = ["פעיל", "הצעת מחיר", "ממתין למענה", "ליד חדש", "לא פעיל"] as const;
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 export const ATTENTION = "דורשים טיפול";
@@ -51,7 +51,8 @@ const statusSql = sql<CustomerStatus>`case
   when ${hasQuote("טיוטה")} then 'הצעת מחיר'
   when not exists (select 1 from ${quotes} where ${quotes.customerId} = ${CID})
     and not exists (select 1 from ${jobs} where ${jobs.customerId} = ${CID})
-    and ${customers.createdAt} > now() - interval '30 days' then 'ליד חדש'
+    and exists (select 1 from ${leads} where ${leads.customerId} = ${CID}
+                and ${leads.receivedAt} > now() - interval '30 days') then 'ליד חדש'
   else 'לא פעיל' end`;
 
 // דורש טיפול: מועד הפעולה הבאה הגיע, או הצעה שנשלחה לפני 7 ימים ויותר ועוד אין עליה תשובה.
@@ -67,7 +68,7 @@ const serviceSql = sql<string | null>`coalesce(
   (select s.name from ${leads} l join ${services} s on s.id = l.service_id where l.customer_id = ${CID} order by l.received_at desc limit 1)
 )`;
 
-export const CUSTOMER_SORTS = { activity: "פעילות אחרונה", name: "שם", newest: "חדשים ראשונים" } as const;
+export const CUSTOMER_SORTS = { name: "שם (א-ב)", activity: "פעילות אחרונה", newest: "חדשים ראשונים" } as const;
 export type CustomerSort = keyof typeof CUSTOMER_SORTS;
 export const isCustomerSort = (v: unknown): v is CustomerSort => typeof v === "string" && v in CUSTOMER_SORTS;
 
@@ -126,9 +127,9 @@ const listColumns = (today: string) => ({
 });
 
 function orderFor(sort: CustomerSort | undefined) {
-  if (sort === "name") return [asc(customers.name)];
+  if (sort === "activity") return [desc(lastActivity), asc(customers.name)];
   if (sort === "newest") return [desc(customers.createdAt)];
-  return [desc(lastActivity), asc(customers.name)];
+  return [asc(customers.name)];
 }
 
 const withDates = <T extends { lastActivity: string }>(r: T) => ({ ...r, lastActivity: new Date(r.lastActivity) });

@@ -131,7 +131,7 @@ async function Customers({ searchParams }: { searchParams: Search }) {
             type={f.type ?? ""}
             area={f.area ?? ""}
             archived={f.archived ?? false}
-            sort={f.sort ?? "activity"}
+            sort={f.sort ?? "name"}
             statuses={STATUS_FILTERS}
             types={CUSTOMER_TYPES}
             areas={areas}

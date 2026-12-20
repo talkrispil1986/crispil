@@ -12,7 +12,8 @@ import {
   salesFunnel,
   todayItems,
 } from "@/lib/dashboard";
-import { todayInIsrael } from "@/lib/format";
+import { formatTime, todayInIsrael } from "@/lib/format";
+import { onShiftNow, RENEW_WINDOW_DAYS, teamKpis } from "@/lib/team";
 
 type Search = Promise<{ range?: string }>;
 
@@ -35,12 +36,14 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
   const range = (await searchParams).range === "12" ? 12 : 6;
   const today = todayInIsrael();
 
-  const [k, today_, jobs, funnel, chart] = await Promise.all([
+  const [k, today_, jobs, funnel, chart, team, onShift] = await Promise.all([
     dashboardKpis(today),
     todayItems(today),
     activeJobs(),
     salesFunnel(),
     approvedByMonth(today, range),
+    teamKpis(today),
+    onShiftNow(),
   ]);
 
   const dateLabel = new Intl.DateTimeFormat("he-IL", {
@@ -76,8 +79,14 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
       href: `/customers?status=${encodeURIComponent("עם יתרה פתוחה")}`,
       tone: "red",
     },
+    {
+      label: "תעודות עובדים לחידוש",
+      n: team.expired + team.soon,
+      href: "/team#certs",
+      tone: team.expired > 0 ? "red" : "gold",
+    },
   ] as const;
-  const alerts = k.lateLeads + k.customersAttention;
+  const alerts = k.lateLeads + k.customersAttention + team.expired;
 
   return (
     <div className="space-y-5">
@@ -327,13 +336,40 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
           </p>
         </section>
 
-        {/* צוות וסוכנים: מסכים שעוד לא נבנו */}
-        <Placeholder
-          icon="team"
-          title="צוות"
-          href="/team"
-          text={'ניהול הצוות והזמינות ייבנה במסך "צוות".'}
-        />
+        {/* צוות: מי במשמרת ותעודות לחידוש */}
+        <Link href="/team" className={`${card} block p-5 transition hover:ring-petrol/40`}>
+          <Title icon="team">צוות</Title>
+          <div className="mb-3 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-bg py-3">
+              <p className="text-2xl font-bold">{team.active}</p>
+              <p className="text-xs text-ink/60">עובדים</p>
+            </div>
+            <div className="rounded-xl bg-bg py-3">
+              <p className="text-2xl font-bold text-emerald-700">{team.onShift}</p>
+              <p className="text-xs text-ink/60">במשמרת</p>
+            </div>
+            <div className="rounded-xl bg-bg py-3">
+              <p className={`text-2xl font-bold ${team.expired ? "text-red-600" : team.soon ? "text-amber-700" : ""}`}>
+                {team.expired + team.soon}
+              </p>
+              <p className="text-xs text-ink/60">תעודות לחידוש</p>
+            </div>
+          </div>
+          {onShift.length > 0 ? (
+            <ul className="space-y-1 text-sm">
+              {onShift.slice(0, 4).map((o) => (
+                <li key={o.employeeId} className="flex justify-between">
+                  <span className="font-semibold">{o.fullName}</span>
+                  <span className="text-ink/60">מ-{formatTime(o.clockIn)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-center text-sm text-ink/50">
+              {team.active === 0 ? "עוד אין עובדים. הוספה במסך צוות." : `אף אחד לא במשמרת. תעודות נספרות לחידוש ${RENEW_WINDOW_DAYS} יום לפני התפוגה.`}
+            </p>
+          )}
+        </Link>
         <Placeholder
           icon="agent"
           title="סוכני AI"

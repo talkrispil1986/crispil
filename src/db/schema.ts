@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   date,
   index,
   integer,
@@ -16,6 +17,15 @@ export const CUSTOMER_TYPES = ["חברה", "גוף ציבורי", "רשות מק
 export const CUSTOMER_SOURCES = ["ליד מהאתר", "המלצה", "מכרז", "פנייה ישירה", "אחר"] as const;
 export const QUOTE_STATUSES = ["טיוטה", "נשלחה", "אושרה", "נדחתה"] as const;
 export const JOB_STATUSES = ["מתוכננת", "בביצוע", "הושלמה"] as const;
+export const EMPLOYMENT_TYPES = ["שכיר", "עצמאי / פרילנס", "קבלן משנה"] as const;
+// סוגי התעודות שנמצאות במעקב תוקף. "אחר" מאפשר שם חופשי.
+export const CERT_TYPES = [
+  "רישיון צולל מקצועי",
+  "בדיקה רפואית לצלילה",
+  "עזרה ראשונה / החייאה",
+  "רישיון משיט / סקיפר",
+  "אחר",
+] as const;
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -152,4 +162,86 @@ export const jobs = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("jobs_customer_idx").on(t.customerId)],
+);
+
+// קובץ בינארי (bytea). הקבצים של העובדים נשמרים במסד עצמו, ונפתחים רק למי שמחובר.
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+export const employees = pgTable("employees", {
+  id: serial("id").primaryKey(),
+  fullName: text("full_name").notNull(),
+  role: text("role"),
+  employmentType: text("employment_type").$type<(typeof EMPLOYMENT_TYPES)[number]>(),
+  idNumber: text("id_number"),
+  birthDate: date("birth_date"),
+  phone: text("phone"),
+  email: text("email"),
+  address: text("address"),
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  emergencyName: text("emergency_name"),
+  emergencyPhone: text("emergency_phone"),
+  notes: text("notes"),
+  // עובד לא פעיל נשאר עם ההיסטוריה שלו, אבל לא נספר בבקרת התעודות.
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const employeeFiles = pgTable(
+  "employee_files",
+  {
+    id: serial("id").primaryKey(),
+    employeeId: integer("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    fileName: text("file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    size: integer("size").notNull(),
+    data: bytea("data").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("employee_files_employee_idx").on(t.employeeId)],
+);
+
+export const employeeCerts = pgTable(
+  "employee_certs",
+  {
+    id: serial("id").primaryKey(),
+    employeeId: integer("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    type: text("type").$type<(typeof CERT_TYPES)[number]>().notNull(),
+    // שם חופשי כשהסוג "אחר", או פירוט (למשל דרגה).
+    name: text("name"),
+    number: text("number"),
+    issuedOn: date("issued_on"),
+    // תעודה בלי תאריך תפוגה לא נכנסת לבקרת החידושים.
+    expiresOn: date("expires_on"),
+    fileId: integer("file_id").references(() => employeeFiles.id, { onDelete: "set null" }),
+    notes: text("notes"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("employee_certs_employee_idx").on(t.employeeId), index("employee_certs_expires_idx").on(t.expiresOn)],
+);
+
+// שעון נוכחות: כרגע טל או משה מזינים. clockOut ריק = העובד במשמרת עכשיו.
+export const attendance = pgTable(
+  "attendance",
+  {
+    id: serial("id").primaryKey(),
+    employeeId: integer("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    clockIn: timestamp("clock_in", { withTimezone: true }).notNull(),
+    clockOut: timestamp("clock_out", { withTimezone: true }),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("attendance_employee_idx").on(t.employeeId, t.clockIn)],
 );

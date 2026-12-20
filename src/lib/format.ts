@@ -29,3 +29,21 @@ export function formatPhone(p: string | null) {
   if (!p) return "";
   return /^05\d{8}$/.test(p) ? `${p.slice(0, 3)}-${p.slice(3)}` : p;
 }
+
+const timeParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+// "08:05" בשעון ישראל.
+export function formatTime(d: Date) {
+  return timeParts.format(d);
+}
+
+// התאריך בשעון ישראל, "YYYY-MM-DD".
+export function isoDateInIsrael(d: Date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(d);
+}
+
+// משך בשעות עשרוניות → "7:30".
+export function formatHours(hours: number) {
+  const m = Math.round(hours * 60);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+}

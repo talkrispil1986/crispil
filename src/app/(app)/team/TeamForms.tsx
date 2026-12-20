@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { field, FormMessage, label, primaryButton, secondaryButton } from "@/components/ui";
+import { Icon } from "@/components/Icon";
 import { submitWithoutReset } from "@/lib/forms";
 import {
   clockIn,
@@ -136,10 +137,26 @@ function rowData(row: Element, prefix: string, employeeId: number) {
   return fd;
 }
 
+// כפתור X בפינת השורה: מבטל שורה שנוספה בטעות.
+function RemoveRowButton({ onClick, what }: { onClick: () => void; what: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`ביטול ה${what}`}
+      title={`ביטול ה${what}`}
+      className="absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full text-ink/50 transition hover:bg-red-50 hover:text-red-700"
+    >
+      <Icon name="close" className="h-4 w-4" />
+    </button>
+  );
+}
+
 function NewCertRow({ types, onRemove }: { types: readonly string[]; onRemove: () => void }) {
   const [type, setType] = useState("");
   return (
-    <div data-cert-row className="grid gap-4 rounded-xl bg-bg p-4 sm:grid-cols-6">
+    <div data-cert-row className="relative grid gap-4 rounded-xl bg-bg p-4 pe-12 sm:grid-cols-6">
+      <RemoveRowButton onClick={onRemove} what="תעודה" />
       <label className={`${label} sm:col-span-2`}>
         סוג התעודה
         <select name="c_type" required value={type} onChange={(e) => setType(e.target.value)} className={field}>
@@ -172,18 +189,14 @@ function NewCertRow({ types, onRemove }: { types: readonly string[]; onRemove: (
         צילום התעודה
         <input name="c_file" type="file" accept={FILE_ACCEPT} className={`${field} text-sm`} />
       </label>
-      <div className="sm:col-span-6">
-        <button type="button" onClick={onRemove} className="text-sm text-red-700 hover:underline">
-          הסרת השורה
-        </button>
-      </div>
     </div>
   );
 }
 
 function NewDocRow({ onRemove }: { onRemove: () => void }) {
   return (
-    <div data-doc-row className="flex flex-wrap items-end gap-3 rounded-xl bg-bg p-4">
+    <div data-doc-row className="relative flex flex-wrap items-end gap-3 rounded-xl bg-bg p-4 pe-12">
+      <RemoveRowButton onClick={onRemove} what="מסמך" />
       <label className={`${label} min-w-56 flex-1`}>
         שם המסמך
         <input name="d_title" placeholder="למשל: חוזה העסקה, צילום ת.ז., טופס 101" className={field} />
@@ -192,9 +205,6 @@ function NewDocRow({ onRemove }: { onRemove: () => void }) {
         קובץ
         <input name="d_file" type="file" required accept={FILE_ACCEPT} className={`${field} text-sm`} />
       </label>
-      <button type="button" onClick={onRemove} className="pb-2 text-sm text-red-700 hover:underline">
-        הסרה
-      </button>
     </div>
   );
 }

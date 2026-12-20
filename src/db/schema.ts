@@ -191,6 +191,9 @@ export const employees = pgTable("employees", {
   address: text("address"),
   startDate: date("start_date"),
   endDate: date("end_date"),
+  emergencyFirstName: text("emergency_first_name"),
+  emergencyLastName: text("emergency_last_name"),
+  // השם המלא של איש הקשר, מחושב בשמירה. משמש לתצוגה.
   emergencyName: text("emergency_name"),
   emergencyPhone: text("emergency_phone"),
   notes: text("notes"),

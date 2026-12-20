@@ -39,6 +39,8 @@ type Employee = {
   zip: string | null;
   startDate: string | null;
   endDate: string | null;
+  emergencyFirstName: string | null;
+  emergencyLastName: string | null;
   emergencyName: string | null;
   emergencyPhone: string | null;
   notes: string | null;
@@ -138,8 +140,12 @@ function EmployeeFields({ e, types, roles }: { e?: Employee; types: readonly str
       <fieldset className="grid gap-5 sm:grid-cols-3">
         <legend className="mb-3 text-sm font-semibold text-petrol">איש קשר לחירום</legend>
         <label className={label}>
-          שם
-          <input name="emergencyName" defaultValue={e?.emergencyName ?? ""} className={field} />
+          שם פרטי
+          <input name="emergencyFirstName" defaultValue={e?.emergencyFirstName ?? ""} className={field} />
+        </label>
+        <label className={label}>
+          שם משפחה
+          <input name="emergencyLastName" defaultValue={e?.emergencyLastName ?? ""} className={field} />
         </label>
         <label className={label}>
           טלפון

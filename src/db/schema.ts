@@ -17,6 +17,8 @@ export const CUSTOMER_TYPES = ["חברה", "גוף ציבורי", "רשות מק
 export const CUSTOMER_SOURCES = ["ליד מהאתר", "המלצה", "מכרז", "פנייה ישירה", "אחר"] as const;
 export const QUOTE_STATUSES = ["טיוטה", "נשלחה", "אושרה", "נדחתה"] as const;
 export const JOB_STATUSES = ["מתוכננת", "בביצוע", "הושלמה"] as const;
+// תפקידים לבחירה מרובה. נשמרים בעמודה role, מופרדים בפסיק.
+export const EMPLOYEE_ROLES = ["צוללן", "סקיפר / מפעיל סירה", "רתך", "ראש צוות / מפקח צלילה"] as const;
 export const EMPLOYMENT_TYPES = ["שכיר", "עצמאי / פרילנס", "קבלן משנה"] as const;
 // סוגי התעודות שנמצאות במעקב תוקף. "אחר" מאפשר שם חופשי.
 export const CERT_TYPES = [

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/auth";
-import { CERT_TYPES, EMPLOYMENT_TYPES } from "@/db/schema";
+import { CERT_TYPES, EMPLOYEE_ROLES, EMPLOYMENT_TYPES } from "@/db/schema";
 import { CertBadge } from "@/components/CertBadge";
 import { Icon } from "@/components/Icon";
 import { formatDate, formatDateTime, formatHours, formatPhone, formatTime, isoDateInIsrael, todayInIsrael } from "@/lib/format";
@@ -162,7 +162,7 @@ async function Employee({ params, searchParams }: { params: Params; searchParams
               <p className="mb-6 text-sm text-ink/50">
                 נוסף ב-{formatDateTime(e.createdAt).split(" · ")[0]} · עודכן לאחרונה: {formatDateTime(e.updatedAt)}
               </p>
-              <EditEmployeeForm key={e.updatedAt.toISOString()} employee={e} types={EMPLOYMENT_TYPES} />
+              <EditEmployeeForm key={e.updatedAt.toISOString()} employee={e} types={EMPLOYMENT_TYPES} roles={EMPLOYEE_ROLES} />
             </>
           )}
 

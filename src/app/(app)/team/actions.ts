@@ -4,7 +4,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/auth";
 import { db } from "@/db";
-import { attendance, CERT_TYPES, employeeCerts, employeeFiles, employees, EMPLOYMENT_TYPES } from "@/db/schema";
+import { attendance, CERT_TYPES, EMPLOYEE_ROLES, employeeCerts, employeeFiles, employees, EMPLOYMENT_TYPES } from "@/db/schema";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -48,6 +48,8 @@ function employeeFields(fd: FormData): { error: string } | EmployeeInput {
   const lastName = text(fd, "lastName");
   if (!firstName) return { error: "צריך שם פרטי." };
   if (!lastName) return { error: "צריך שם משפחה." };
+  const roles = fd.getAll("roles").filter((r): r is string => typeof r === "string");
+  if (roles.some((r) => !(EMPLOYEE_ROLES as readonly string[]).includes(r))) return { error: "תפקיד לא תקין." };
   const employmentType = text(fd, "employmentType");
   if (employmentType && !(EMPLOYMENT_TYPES as readonly string[]).includes(employmentType))
     return { error: "סוג העסקה לא תקין." };
@@ -63,7 +65,8 @@ function employeeFields(fd: FormData): { error: string } | EmployeeInput {
     firstName,
     lastName,
     fullName: `${firstName} ${lastName}`,
-    role: text(fd, "role"),
+    // לפי סדר הרשימה, לא לפי סדר הסימון.
+    role: EMPLOYEE_ROLES.filter((r) => roles.includes(r)).join(", ") || null,
     employmentType: employmentType as EmployeeInput["employmentType"],
     idNumber: idNumber ? idNumber.padStart(9, "0") : null,
     phone: text(fd, "phone"),

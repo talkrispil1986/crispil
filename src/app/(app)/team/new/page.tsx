@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
-import { CERT_TYPES, EMPLOYMENT_TYPES } from "@/db/schema";
+import { CERT_TYPES, EMPLOYEE_ROLES, EMPLOYMENT_TYPES } from "@/db/schema";
 import { card } from "@/components/ui";
 import { NewEmployeeForm } from "../TeamForms";
 
@@ -24,7 +24,7 @@ async function Guarded() {
   if (!(await requireUser())) redirect("/login");
   return (
     <section className={`${card} mt-6`}>
-      <NewEmployeeForm types={EMPLOYMENT_TYPES} certTypes={CERT_TYPES} />
+      <NewEmployeeForm types={EMPLOYMENT_TYPES} certTypes={CERT_TYPES} roles={EMPLOYEE_ROLES} />
     </section>
   );
 }

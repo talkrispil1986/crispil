@@ -40,7 +40,8 @@ type Employee = {
   notes: string | null;
 };
 
-function EmployeeFields({ e, types }: { e?: Employee; types: readonly string[] }) {
+function EmployeeFields({ e, types, roles }: { e?: Employee; types: readonly string[]; roles: readonly string[] }) {
+  const current = e?.role?.split(", ") ?? [];
   const ltr = `${field} text-right`;
   return (
     <>
@@ -77,10 +78,26 @@ function EmployeeFields({ e, types }: { e?: Employee; types: readonly string[] }
       </fieldset>
       <fieldset className="grid gap-5 sm:grid-cols-4">
         <legend className="mb-3 text-sm font-semibold text-petrol">העסקה</legend>
-        <label className={label}>
-          תפקיד
-          <input name="role" defaultValue={e?.role ?? ""} placeholder="למשל: צוללן, מפעיל סירה" className={field} />
-        </label>
+        <div className="sm:col-span-4">
+          <p className={label}>תפקיד</p>
+          <p className="text-xs text-ink/50">אפשר לסמן כמה</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {roles.map((r) => (
+              <label key={r} className="cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="roles"
+                  value={r}
+                  defaultChecked={current.includes(r)}
+                  className="peer sr-only"
+                />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink/70 ring-1 ring-black/15 transition peer-checked:bg-petrol peer-checked:text-white peer-checked:ring-petrol peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-petrol hover:ring-petrol/50">
+                  {r}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
         <label className={label}>
           סוג העסקה
           <select name="employmentType" defaultValue={e?.employmentType ?? ""} className={field}>
@@ -215,7 +232,7 @@ function NewDocRow({ onRemove }: { onRemove: () => void }) {
   );
 }
 
-export function NewEmployeeForm({ types, certTypes }: { types: readonly string[]; certTypes: readonly string[] }) {
+export function NewEmployeeForm({ types, certTypes, roles }: { types: readonly string[]; certTypes: readonly string[]; roles: readonly string[] }) {
   const router = useRouter();
   const nextKey = useRef(1);
   const [certs, setCerts] = useState<number[]>([]);
@@ -259,7 +276,7 @@ export function NewEmployeeForm({ types, certTypes }: { types: readonly string[]
 
   return (
     <form onSubmit={onSubmit} className="space-y-8">
-      <EmployeeFields types={types} />
+      <EmployeeFields types={types} roles={roles} />
 
       <fieldset className="space-y-3">
         <legend className="mb-1 text-sm font-semibold text-petrol">תעודות</legend>
@@ -293,12 +310,12 @@ export function NewEmployeeForm({ types, certTypes }: { types: readonly string[]
   );
 }
 
-export function EditEmployeeForm({ employee, types }: { employee: Employee; types: readonly string[] }) {
+export function EditEmployeeForm({ employee, types, roles }: { employee: Employee; types: readonly string[]; roles: readonly string[] }) {
   const [state, action, pending] = useActionState(updateEmployee, null);
   return (
     <form onSubmit={submitWithoutReset(action)} className="space-y-8">
       <input type="hidden" name="id" value={employee.id} />
-      <EmployeeFields e={employee} types={types} />
+      <EmployeeFields e={employee} types={types} roles={roles} />
       <div className="flex items-center gap-4">
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומרת…" : "שמירה"}

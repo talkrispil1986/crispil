@@ -33,6 +33,10 @@ type Employee = {
   phone: string | null;
   email: string | null;
   address: string | null;
+  street: string | null;
+  houseNumber: string | null;
+  city: string | null;
+  zip: string | null;
   startDate: string | null;
   endDate: string | null;
   emergencyName: string | null;
@@ -71,9 +75,24 @@ function EmployeeFields({ e, types, roles }: { e?: Employee; types: readonly str
           מייל
           <input name="email" type="email" dir="ltr" defaultValue={e?.email ?? ""} className={ltr} />
         </label>
+      </fieldset>
+      <fieldset className="grid gap-5 sm:grid-cols-6">
+        <legend className="mb-3 text-sm font-semibold text-petrol">כתובת</legend>
+        <label className={`${label} sm:col-span-2`}>
+          רחוב
+          <input name="street" defaultValue={e?.street ?? ""} className={field} />
+        </label>
         <label className={label}>
-          כתובת
-          <input name="address" defaultValue={e?.address ?? ""} className={field} />
+          מספר
+          <input name="houseNumber" defaultValue={e?.houseNumber ?? ""} className={field} />
+        </label>
+        <label className={`${label} sm:col-span-2`}>
+          עיר
+          <input name="city" defaultValue={e?.city ?? ""} className={field} />
+        </label>
+        <label className={label}>
+          מיקוד
+          <input name="zip" inputMode="numeric" dir="ltr" defaultValue={e?.zip ?? ""} className={ltr} />
         </label>
       </fieldset>
       <fieldset className="grid gap-5 sm:grid-cols-4">

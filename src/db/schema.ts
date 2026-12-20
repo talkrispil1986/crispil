@@ -183,6 +183,11 @@ export const employees = pgTable("employees", {
   birthDate: date("birth_date"),
   phone: text("phone"),
   email: text("email"),
+  street: text("street"),
+  houseNumber: text("house_number"),
+  city: text("city"),
+  zip: text("zip"),
+  // הכתובת המלאה, מחושבת בשמירה מהשדות למעלה. משמשת לתצוגה.
   address: text("address"),
   startDate: date("start_date"),
   endDate: date("end_date"),

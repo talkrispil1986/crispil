@@ -57,6 +57,11 @@ function employeeFields(fd: FormData): { error: string } | EmployeeInput {
   if (idNumber && !/^\d{5,9}$/.test(idNumber)) return { error: "תעודת זהות: עד 9 ספרות." };
   const email = text(fd, "email");
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "כתובת המייל לא תקינה." };
+  const addr = { street: text(fd, "street"), houseNumber: text(fd, "houseNumber"), city: text(fd, "city"), zip: text(fd, "zip") };
+  if (addr.zip && !/^\d{5}(\d{2})?$/.test(addr.zip.replace(/\s/g, ""))) return { error: "מיקוד: 7 ספרות (או 5)." };
+  if (addr.zip) addr.zip = addr.zip.replace(/\s/g, "");
+  const line1 = [addr.street, addr.houseNumber].filter(Boolean).join(" ");
+  const line2 = [addr.city, addr.zip].filter(Boolean).join(" ");
   const dates = { birthDate: text(fd, "birthDate"), startDate: text(fd, "startDate"), endDate: text(fd, "endDate") };
   if (!Object.values(dates).every(isDate)) return { error: "תאריך לא תקין." };
   if (dates.startDate && dates.endDate && dates.endDate < dates.startDate)
@@ -71,7 +76,8 @@ function employeeFields(fd: FormData): { error: string } | EmployeeInput {
     idNumber: idNumber ? idNumber.padStart(9, "0") : null,
     phone: text(fd, "phone"),
     email,
-    address: text(fd, "address"),
+    ...addr,
+    address: [line1, line2].filter(Boolean).join(", ") || null,
     emergencyName: text(fd, "emergencyName"),
     emergencyPhone: text(fd, "emergencyPhone"),
     notes: text(fd, "notes"),

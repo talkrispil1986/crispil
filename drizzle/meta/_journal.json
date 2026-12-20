@@ -50,6 +50,13 @@
       "when": 1797774513311,
       "tag": "0006_employee_first_last",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797777338382,
+      "tag": "0007_employee_address_parts",
+      "breakpoints": true
     }
   ]
 }

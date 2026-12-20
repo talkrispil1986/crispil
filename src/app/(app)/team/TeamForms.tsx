@@ -24,6 +24,8 @@ const FILE_ACCEPT = "application/pdf,image/jpeg,image/png,image/webp,image/heic,
 type Employee = {
   id: number;
   fullName: string;
+  firstName: string | null;
+  lastName: string | null;
   role: string | null;
   employmentType: string | null;
   idNumber: string | null;
@@ -45,8 +47,12 @@ function EmployeeFields({ e, types }: { e?: Employee; types: readonly string[] }
       <fieldset className="grid gap-5 sm:grid-cols-3">
         <legend className="mb-3 text-sm font-semibold text-petrol">פרטים אישיים</legend>
         <label className={label}>
-          שם מלא
-          <input name="fullName" required defaultValue={e?.fullName} className={field} />
+          שם פרטי
+          <input name="firstName" required defaultValue={e?.firstName ?? ""} className={field} />
+        </label>
+        <label className={label}>
+          שם משפחה
+          <input name="lastName" required defaultValue={e?.lastName ?? ""} className={field} />
         </label>
         <label className={label}>
           תעודת זהות

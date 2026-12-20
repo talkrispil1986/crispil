@@ -171,6 +171,9 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 
 export const employees = pgTable("employees", {
   id: serial("id").primaryKey(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  // "שם פרטי שם משפחה", מחושב בשמירה. משמש לתצוגה ולמיון.
   fullName: text("full_name").notNull(),
   role: text("role"),
   employmentType: text("employment_type").$type<(typeof EMPLOYMENT_TYPES)[number]>(),

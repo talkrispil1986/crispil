@@ -44,8 +44,10 @@ function refresh(employeeId?: number) {
 type EmployeeInput = Omit<typeof employees.$inferInsert, "id" | "active" | "createdAt" | "updatedAt">;
 
 function employeeFields(fd: FormData): { error: string } | EmployeeInput {
-  const fullName = text(fd, "fullName");
-  if (!fullName) return { error: "צריך שם מלא." };
+  const firstName = text(fd, "firstName");
+  const lastName = text(fd, "lastName");
+  if (!firstName) return { error: "צריך שם פרטי." };
+  if (!lastName) return { error: "צריך שם משפחה." };
   const employmentType = text(fd, "employmentType");
   if (employmentType && !(EMPLOYMENT_TYPES as readonly string[]).includes(employmentType))
     return { error: "סוג העסקה לא תקין." };
@@ -58,7 +60,9 @@ function employeeFields(fd: FormData): { error: string } | EmployeeInput {
   if (dates.startDate && dates.endDate && dates.endDate < dates.startDate)
     return { error: "תאריך הסיום לפני תאריך ההתחלה." };
   return {
-    fullName,
+    firstName,
+    lastName,
+    fullName: `${firstName} ${lastName}`,
     role: text(fd, "role"),
     employmentType: employmentType as EmployeeInput["employmentType"],
     idNumber: idNumber ? idNumber.padStart(9, "0") : null,

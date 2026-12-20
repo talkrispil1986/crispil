@@ -73,6 +73,9 @@ export const contacts = pgTable(
     customerId: integer("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    // השם המלא, מחושב בשמירה משם פרטי ושם משפחה. משמש לתצוגה ולחיפוש.
     name: text("name").notNull(),
     role: text("role"),
     phone: text("phone"),

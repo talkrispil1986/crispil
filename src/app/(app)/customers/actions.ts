@@ -56,13 +56,23 @@ function customerFields(fd: FormData): { error: string } | CustomerInput {
   };
 }
 
-type ContactInput = { name: string | null; role: string | null; phone: string | null; email: string | null };
+type ContactInput = {
+  firstName: string | null;
+  lastName: string | null;
+  name: string | null;
+  role: string | null;
+  phone: string | null;
+  email: string | null;
+};
 
 function contactFields(fd: FormData): { error: string } | ContactInput {
-  const name = text(fd, "contactName");
+  const firstName = text(fd, "contactFirstName");
+  const lastName = text(fd, "contactLastName");
+  if (lastName && !firstName) return { error: "צריך שם פרטי לאיש הקשר." };
   const email = text(fd, "email");
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "כתובת המייל לא תקינה." };
-  return { name, role: text(fd, "role"), phone: text(fd, "phone"), email };
+  const name = [firstName, lastName].filter(Boolean).join(" ") || null;
+  return { firstName, lastName, name, role: text(fd, "role"), phone: text(fd, "phone"), email };
 }
 
 export async function createCustomer(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -102,7 +112,7 @@ export async function addContact(_prev: FormState, fd: FormData): Promise<FormSt
   const customerId = positiveInt(fd, "customerId");
   const contact = contactFields(fd);
   if ("error" in contact) return { ok: false, message: contact.error };
-  if (!contact.name) return { ok: false, message: "צריך שם לאיש הקשר." };
+  if (!contact.name) return { ok: false, message: "צריך שם פרטי לאיש הקשר." };
 
   await db.insert(contacts).values({ customerId, ...contact, name: contact.name });
   revalidatePath(`/customers/${customerId}`);
@@ -116,7 +126,7 @@ export async function updateContact(_prev: FormState, fd: FormData): Promise<For
   const customerId = positiveInt(fd, "customerId");
   const contact = contactFields(fd);
   if ("error" in contact) return { ok: false, message: contact.error };
-  if (!contact.name) return { ok: false, message: "צריך שם לאיש הקשר." };
+  if (!contact.name) return { ok: false, message: "צריך שם פרטי לאיש הקשר." };
 
   await db
     .update(contacts)

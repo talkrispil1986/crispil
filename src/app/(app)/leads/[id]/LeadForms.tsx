@@ -77,6 +77,9 @@ export function EditLeadForm(props: {
 }
 
 export function ConvertLeadForm(props: { id: number; fullName: string; customerTypes: readonly string[] }) {
+  // הצעה בלבד: המילה הראשונה כשם פרטי, השאר כשם משפחה. אפשר לתקן לפני ההמרה.
+  const [firstName, ...rest] = props.fullName.trim().split(/\s+/);
+  const lastName = rest.join(" ");
   const [state, action, pending] = useActionState(convertLead, null);
   if (state?.ok) return <Message state={state} />;
   return (
@@ -101,8 +104,12 @@ export function ConvertLeadForm(props: { id: number; fullName: string; customerT
           <input name="area" className={field} />
         </label>
         <label className={label}>
-          איש קשר
-          <input name="contactName" defaultValue={props.fullName} className={field} />
+          איש קשר: שם פרטי
+          <input name="contactFirstName" defaultValue={firstName} className={field} />
+        </label>
+        <label className={label}>
+          איש קשר: שם משפחה
+          <input name="contactLastName" defaultValue={lastName} className={field} />
         </label>
         <label className={label}>
           תפקיד

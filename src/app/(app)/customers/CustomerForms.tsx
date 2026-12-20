@@ -27,7 +27,7 @@ type Customer = {
   notes: string | null;
 };
 type Lists = { types: readonly string[]; sources: readonly string[] };
-type Contact = { id: number; name: string; role: string | null; phone: string | null; email: string | null };
+type Contact = { id: number; firstName: string | null; lastName: string | null; name: string; role: string | null; phone: string | null; email: string | null };
 
 function CustomerFields({ customer, types, sources }: { customer?: Customer } & Lists) {
   return (
@@ -84,10 +84,14 @@ function CustomerFields({ customer, types, sources }: { customer?: Customer } & 
 
 function ContactFields({ contact }: { contact?: Contact }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
       <label className={label}>
-        שם
-        <input name="contactName" defaultValue={contact?.name} className={field} />
+        שם פרטי
+        <input name="contactFirstName" defaultValue={contact ? (contact.firstName ?? contact.name) : ""} className={field} />
+      </label>
+      <label className={label}>
+        שם משפחה
+        <input name="contactLastName" defaultValue={contact?.lastName ?? ""} className={field} />
       </label>
       <label className={label}>
         תפקיד

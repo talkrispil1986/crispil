@@ -77,9 +77,13 @@ export async function convertLead(_prev: FormState, fd: FormData): Promise<FormS
     })
     .returning({ id: customers.id });
 
+  const contactFirst = text(fd, "contactFirstName");
+  const contactLast = text(fd, "contactLastName");
   await db.insert(contacts).values({
     customerId: customer.id,
-    name: text(fd, "contactName") ?? lead.fullName,
+    firstName: contactFirst,
+    lastName: contactLast,
+    name: [contactFirst, contactLast].filter(Boolean).join(" ") || lead.fullName,
     role: text(fd, "contactRole"),
     phone: lead.phone,
     email: lead.email,

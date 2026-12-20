@@ -20,7 +20,7 @@ import {
 } from "../TeamForms";
 
 type Params = Promise<{ id: string }>;
-type Search = Promise<{ tab?: string; month?: string }>;
+type Search = Promise<{ tab?: string; month?: string; failed?: string }>;
 
 const TABS = [
   { key: "details", label: "פרטים" },
@@ -116,6 +116,13 @@ async function Employee({ params, searchParams }: { params: Params; searchParams
           <EmployeeActiveToggle key={String(e.active)} id={e.id} active={e.active} />
         </div>
       </header>
+
+      {Number(sp.failed) > 0 && (
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
+          העובד נשמר, אבל {Number(sp.failed) === 1 ? "פריט אחד" : `${Number(sp.failed)} פריטים`} (תעודה או מסמך) לא נשמרו. בדקי מה חסר בלשוניות
+          &quot;תעודות&quot; ו&quot;מסמכים&quot; והוסיפי שוב.
+        </p>
+      )}
 
       <section className="grid grid-cols-2 gap-4 rounded-2xl bg-white p-5 text-sm shadow-sm ring-1 ring-black/5 sm:grid-cols-4">
         <Fact label="תעודת זהות" value={e.idNumber} ltr />

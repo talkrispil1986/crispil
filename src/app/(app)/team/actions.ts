@@ -2,7 +2,6 @@
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { db } from "@/db";
 import { attendance, CERT_TYPES, employeeCerts, employeeFiles, employees, EMPLOYMENT_TYPES } from "@/db/schema";
@@ -73,13 +72,14 @@ function employeeFields(fd: FormData): { error: string } | EmployeeInput {
   };
 }
 
-export async function createEmployee(_prev: FormState, fd: FormData): Promise<FormState> {
+// יצירת עובד בלי מעבר לכרטיס: הטופס מעלה אחר כך כל תעודה ומסמך בבקשה נפרדת (מגבלת 4MB לבקשה).
+export async function createEmployee(fd: FormData): Promise<{ error: string } | { id: number }> {
   await assertUser();
   const e = employeeFields(fd);
-  if ("error" in e) return { ok: false, message: e.error };
+  if ("error" in e) return { error: e.error };
   const [row] = await db.insert(employees).values(e).returning({ id: employees.id });
-  refresh();
-  redirect(`/team/${row.id}`);
+  refresh(row.id);
+  return { id: row.id };
 }
 
 export async function updateEmployee(_prev: FormState, fd: FormData): Promise<FormState> {

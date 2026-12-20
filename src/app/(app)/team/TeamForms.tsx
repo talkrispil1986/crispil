@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { field, FormMessage, label, primaryButton, secondaryButton } from "@/components/ui";
 import { submitWithoutReset } from "@/lib/forms";
 import {
@@ -110,16 +111,167 @@ function EmployeeFields({ e, types }: { e?: Employee; types: readonly string[] }
   );
 }
 
-export function NewEmployeeForm({ types }: { types: readonly string[] }) {
-  const [state, action, pending] = useActionState(createEmployee, null);
+const MAX_FILE = 4 * 1024 * 1024;
+const OK_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+
+// בודק קובץ לפני השליחה, כדי לא ליצור עובד ואז להיכשל באמצע.
+function fileProblem(f: File | undefined) {
+  if (!f) return null;
+  if (f.size > MAX_FILE) return `"${f.name}" גדול מ-4MB.`;
+  if (!OK_TYPES.includes(f.type)) return `"${f.name}": אפשר PDF או תמונה (JPG, PNG, WEBP, HEIC).`;
+  return null;
+}
+
+// אוסף את שדות השורה (עם הקידומת c_ או d_) ל-FormData נפרד.
+function rowData(row: Element, prefix: string, employeeId: number) {
+  const fd = new FormData();
+  fd.set("employeeId", String(employeeId));
+  row.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select").forEach((el) => {
+    if (!el.name.startsWith(prefix)) return;
+    const name = el.name.slice(prefix.length);
+    if (el instanceof HTMLInputElement && el.type === "file") {
+      if (el.files?.[0]) fd.set(name, el.files[0]);
+    } else fd.set(name, el.value);
+  });
+  return fd;
+}
+
+function NewCertRow({ types, onRemove }: { types: readonly string[]; onRemove: () => void }) {
+  const [type, setType] = useState("");
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-8">
+    <div data-cert-row className="grid gap-4 rounded-xl bg-bg p-4 sm:grid-cols-6">
+      <label className={`${label} sm:col-span-2`}>
+        סוג התעודה
+        <select name="c_type" required value={type} onChange={(e) => setType(e.target.value)} className={field}>
+          <option value="" disabled>
+            בחירה…
+          </option>
+          {types.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        {type === "אחר" ? "שם התעודה" : "פירוט (לא חובה)"}
+        <input name="c_name" required={type === "אחר"} className={field} />
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        מספר תעודה
+        <input name="c_number" dir="ltr" className={`${field} text-right`} />
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        תאריך הנפקה
+        <input name="c_issuedOn" type="date" className={field} />
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        בתוקף עד
+        <input name="c_expiresOn" type="date" className={field} />
+        <span className="mt-1 block text-xs font-normal text-ink/50">ריק = תעודה בלי תפוגה</span>
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        צילום התעודה
+        <input name="c_file" type="file" accept={FILE_ACCEPT} className={`${field} text-sm`} />
+      </label>
+      <div className="sm:col-span-6">
+        <button type="button" onClick={onRemove} className="text-sm text-red-700 hover:underline">
+          הסרת השורה
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function NewDocRow({ onRemove }: { onRemove: () => void }) {
+  return (
+    <div data-doc-row className="flex flex-wrap items-end gap-3 rounded-xl bg-bg p-4">
+      <label className={`${label} min-w-56 flex-1`}>
+        שם המסמך
+        <input name="d_title" placeholder="למשל: חוזה העסקה, צילום ת.ז., טופס 101" className={field} />
+      </label>
+      <label className={`${label} min-w-56 flex-1`}>
+        קובץ
+        <input name="d_file" type="file" required accept={FILE_ACCEPT} className={`${field} text-sm`} />
+      </label>
+      <button type="button" onClick={onRemove} className="pb-2 text-sm text-red-700 hover:underline">
+        הסרה
+      </button>
+    </div>
+  );
+}
+
+export function NewEmployeeForm({ types, certTypes }: { types: readonly string[]; certTypes: readonly string[] }) {
+  const router = useRouter();
+  const nextKey = useRef(1);
+  const [certs, setCerts] = useState<number[]>([]);
+  const [docs, setDocs] = useState<number[]>([]);
+  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [pending, start] = useTransition();
+  const add = (set: typeof setCerts) => set((rows) => [...rows, nextKey.current++]);
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const certRows = [...form.querySelectorAll("[data-cert-row]")];
+    const docRows = [...form.querySelectorAll("[data-doc-row]")];
+    const files = [...form.querySelectorAll<HTMLInputElement>('input[type="file"]')].map((i) => i.files?.[0]);
+    const problem = files.map(fileProblem).find(Boolean);
+    if (problem) return setStatus({ ok: false, message: problem });
+
+    const main = new FormData();
+    for (const [k, v] of new FormData(form)) if (!k.startsWith("c_") && !k.startsWith("d_")) main.append(k, v);
+
+    start(async () => {
+      setStatus({ ok: true, message: "שומרת את העובד…" });
+      const res = await createEmployee(main);
+      if ("error" in res) return setStatus({ ok: false, message: res.error });
+      let failed = 0;
+      const total = certRows.length + docRows.length;
+      let done = 0;
+      for (const row of certRows) {
+        setStatus({ ok: true, message: `מעלה ${++done} מתוך ${total}…` });
+        const r = await saveCert(null, rowData(row, "c_", res.id)).catch(() => null);
+        if (!r?.ok) failed++;
+      }
+      for (const row of docRows) {
+        setStatus({ ok: true, message: `מעלה ${++done} מתוך ${total}…` });
+        const r = await uploadFile(null, rowData(row, "d_", res.id)).catch(() => null);
+        if (!r?.ok) failed++;
+      }
+      router.push(failed ? `/team/${res.id}?tab=certs&failed=${failed}` : `/team/${res.id}${certRows.length ? "?tab=certs" : ""}`);
+    });
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-8">
       <EmployeeFields types={types} />
-      <div className="flex items-center gap-4">
+
+      <fieldset className="space-y-3">
+        <legend className="mb-1 text-sm font-semibold text-petrol">תעודות</legend>
+        <p className="text-sm text-ink/55">לתעודה עם תוקף ממלאים ״בתוקף עד״, והיא תיכנס לבקרת החידושים 60 יום לפני התפוגה.</p>
+        {certs.map((k) => (
+          <NewCertRow key={k} types={certTypes} onRemove={() => setCerts((r) => r.filter((x) => x !== k))} />
+        ))}
+        <button type="button" onClick={() => add(setCerts)} className={secondaryButton}>
+          + הוספת תעודה
+        </button>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="mb-1 text-sm font-semibold text-petrol">מסמכים</legend>
+        {docs.map((k) => (
+          <NewDocRow key={k} onRemove={() => setDocs((r) => r.filter((x) => x !== k))} />
+        ))}
+        <button type="button" onClick={() => add(setDocs)} className={secondaryButton}>
+          + הוספת מסמך
+        </button>
+        <p className="text-xs text-ink/50">PDF או תמונה, עד 4MB לקובץ.</p>
+      </fieldset>
+
+      <div className="flex items-center gap-4 border-t border-black/10 pt-6">
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "שומרת…" : "יצירת עובד"}
         </button>
-        <FormMessage state={state} />
+        <FormMessage state={status} />
       </div>
     </form>
   );

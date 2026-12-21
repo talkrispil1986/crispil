@@ -79,6 +79,14 @@ async function Leads({ searchParams }: { searchParams: Promise<{ status?: string
                       <Link href={`/leads/${r.id}`} className="font-semibold text-petrol hover:underline">
                         {r.fullName}
                       </Link>
+                      {r.duplicateOf && (
+                        <span
+                          title="יש ליד קודם עם אותו טלפון או מייל"
+                          className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
+                        >
+                          כפול
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-3">{r.service ?? <span className="text-ink/40">לא ידוע</span>}</td>
                     <td className="whitespace-nowrap px-5 py-3" dir="ltr">

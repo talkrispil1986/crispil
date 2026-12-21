@@ -2,6 +2,7 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { db } from "@/db";
 import { contacts, customers, CUSTOMER_TYPES, leads } from "@/db/schema";
@@ -104,4 +105,14 @@ export async function convertLead(_prev: FormState, fd: FormData): Promise<FormS
   revalidatePath("/leads");
   revalidatePath("/");
   return { ok: true, message: "הלקוח נוצר והליד סומן כ\"נסגר\"." };
+}
+
+// מחיקת ליד. לקוח שנוצר ממנו נשאר, והצעות מחיר שקושרו אליו נשארות בלי קישור לליד.
+export async function deleteLead(fd: FormData) {
+  await assertUser();
+  const id = leadId(fd);
+  await db.delete(leads).where(eq(leads.id, id));
+  revalidatePath("/leads");
+  revalidatePath("/");
+  redirect("/leads");
 }

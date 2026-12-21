@@ -6,8 +6,8 @@ import { CUSTOMER_TYPES, LEAD_STATUSES } from "@/db/schema";
 import { StatusBadge } from "@/components/StatusBadge";
 import { secondaryButton } from "@/components/ui";
 import { formatDateTime, formatPhone } from "@/lib/format";
-import { getLead, listServices } from "@/lib/leads";
-import { ConvertLeadForm, EditLeadForm } from "./LeadForms";
+import { getLead, listServices, relatedLeads } from "@/lib/leads";
+import { ConvertLeadForm, DeleteLeadButton, EditLeadForm } from "./LeadForms";
 
 export default function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -32,13 +32,45 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
   const [row, services] = await Promise.all([getLead(id), listServices()]);
   if (!row) notFound();
   const { lead } = row;
+  const related = await relatedLeads(lead);
+  const original = related.find(
+    (r) => r.receivedAt < lead.receivedAt || (r.receivedAt.getTime() === lead.receivedAt.getTime() && r.id < lead.id),
+  );
 
   return (
     <div className="mt-4 space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">{lead.fullName}</h1>
         <StatusBadge status={lead.status} />
+        {original && (
+          <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">ליד כפול</span>
+        )}
+        <div className="ms-auto">
+          <DeleteLeadButton id={lead.id} name={lead.fullName} converted={!!lead.customerId} />
+        </div>
       </div>
+
+      {related.length > 0 && (
+        <section className="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200">
+          <p className="font-semibold text-amber-900">
+            {original
+              ? "ליד כפול: האדם הזה כבר פנה בעבר, עם אותו טלפון או מייל."
+              : "לאדם הזה יש עוד פניות, עם אותו טלפון או מייל."}
+          </p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {related.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-2">
+                <Link href={`/leads/${r.id}`} className="font-semibold text-petrol hover:underline">
+                  {r.fullName}
+                </Link>
+                <span className="text-ink/60">{formatDateTime(r.receivedAt)}</span>
+                <StatusBadge status={r.status} />
+                {r.id === original?.id && <span className="text-amber-800">· הפנייה המקורית</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={card}>
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { submitWithoutReset } from "@/lib/forms";
-import { convertLead, updateLead, type FormState } from "../actions";
+import { convertLead, deleteLead, updateLead, type FormState } from "../actions";
 
 const field = "mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 focus:border-petrol focus:outline-none";
 const label = "block text-sm font-semibold text-ink/80";
@@ -125,6 +125,25 @@ export function ConvertLeadForm(props: { id: number; fullName: string; customerT
         </button>
         <Message state={state} />
       </div>
+    </form>
+  );
+}
+
+export function DeleteLeadButton({ id, name, converted }: { id: number; name: string; converted: boolean }) {
+  const question = converted
+    ? `למחוק את הליד של ${name}? הלקוח שנוצר ממנו יישאר במערכת. אי אפשר לבטל את המחיקה.`
+    : `למחוק את הליד של ${name}? אי אפשר לבטל את המחיקה.`;
+  return (
+    <form
+      action={deleteLead}
+      onSubmit={(e) => {
+        if (!confirm(question)) e.preventDefault();
+      }}
+    >
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" className="text-sm text-red-700 hover:underline">
+        מחיקת הליד
+      </button>
     </form>
   );
 }

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/auth";
-import { CUSTOMER_TYPES, LEAD_STATUSES } from "@/db/schema";
+import { CALL_KINDS, CUSTOMER_TYPES, LEAD_STATUSES } from "@/db/schema";
+import { CallLog } from "@/components/CallLog";
+import { listCalls } from "@/lib/calls";
 import { StatusBadge } from "@/components/StatusBadge";
 import { secondaryButton } from "@/components/ui";
 import { formatDateTime, formatPhone } from "@/lib/format";
@@ -33,7 +35,7 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
   const [row, services] = await Promise.all([getLead(id), listServices()]);
   if (!row) notFound();
   const { lead } = row;
-  const related = await relatedLeads(lead);
+  const [related, callData] = await Promise.all([relatedLeads(lead), listCalls({ leadId: lead.id })]);
   const original = related.find(
     (r) => r.receivedAt < lead.receivedAt || (r.receivedAt.getTime() === lead.receivedAt.getTime() && r.id < lead.id),
   );
@@ -140,6 +142,17 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
           services={services}
           nextFollowUp={lead.nextFollowUp}
           callSummary={lead.callSummary}
+        />
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-4 text-lg font-semibold text-petrol">יומן שיחות</h2>
+        <CallLog
+          owner={{ leadId: lead.id }}
+          calls={callData.calls}
+          today={callData.today}
+          nowTime={callData.nowTime}
+          kinds={CALL_KINDS}
         />
       </section>
 

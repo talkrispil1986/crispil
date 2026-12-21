@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/auth";
-import { CUSTOMER_SOURCES, CUSTOMER_TYPES } from "@/db/schema";
+import { CALL_KINDS, CUSTOMER_SOURCES, CUSTOMER_TYPES } from "@/db/schema";
+import { CallLog } from "@/components/CallLog";
+import { listCalls } from "@/lib/calls";
 import { Icon } from "@/components/Icon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getCustomer } from "@/lib/customers";
@@ -16,6 +18,7 @@ type Search = Promise<{ tab?: string }>;
 const TABS = [
   { key: "documents", label: "מסמכים" },
   { key: "contact", label: "פרטי התקשרות" },
+  { key: "calls", label: "שיחות" },
   { key: "accounting", label: "חשבונאות" },
   { key: "jobs", label: "עבודות" },
   { key: "leads", label: "לידים" },
@@ -40,7 +43,7 @@ async function Customer({ params, searchParams }: { params: Params; searchParams
   const rawTab = (await searchParams).tab;
   const tab: TabKey = TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "documents";
 
-  const [data, quotes] = await Promise.all([getCustomer(id), quotesForCustomer(id)]);
+  const [data, quotes, callData] = await Promise.all([getCustomer(id), quotesForCustomer(id), listCalls({ customerId: id })]);
   if (!data) notFound();
   const { customer, contacts, leads, jobs } = data;
   const main = contacts[0];
@@ -267,6 +270,20 @@ async function Customer({ params, searchParams }: { params: Params; searchParams
                   sources={CUSTOMER_SOURCES}
                 />
               </div>
+            </div>
+          )}
+
+          {tab === "calls" && (
+            <div>
+              <h2 className="mb-3 text-lg font-semibold text-petrol">יומן שיחות</h2>
+              <CallLog
+                owner={{ customerId: customer.id }}
+                calls={callData.calls}
+                today={callData.today}
+                nowTime={callData.nowTime}
+                kinds={CALL_KINDS}
+                contacts={contacts.map((c) => ({ id: c.id, name: c.name }))}
+              />
             </div>
           )}
 

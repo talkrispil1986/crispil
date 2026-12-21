@@ -17,6 +17,7 @@ export const CUSTOMER_TYPES = ["חברה", "גוף ציבורי", "רשות מק
 export const CUSTOMER_SOURCES = ["ליד מהאתר", "המלצה", "מכרז", "פנייה ישירה", "אחר"] as const;
 export const QUOTE_STATUSES = ["טיוטה", "נשלחה", "אושרה", "נדחתה"] as const;
 export const JOB_STATUSES = ["מתוכננת", "בביצוע", "הושלמה"] as const;
+export const CALL_KINDS = ["שיחת טלפון", "פגישה", "וואטסאפ", "מייל", "אחר"] as const;
 // תפקידים לבחירה מרובה. נשמרים בעמודה role, מופרדים בפסיק.
 export const EMPLOYEE_ROLES = ["צוללן", "סקיפר / מפעיל סירה", "רתך", "ראש צוות / מפקח צלילה"] as const;
 export const EMPLOYMENT_TYPES = ["שכיר", "עצמאי / פרילנס", "קבלן משנה"] as const;
@@ -260,4 +261,26 @@ export const attendance = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("attendance_employee_idx").on(t.employeeId, t.clockIn)],
+);
+
+// יומן שיחות: כל שיחה, פגישה או התכתבות עם לקוח או ליד, עם המועד שבו התקיימה וסיכום.
+// שיחה שתועדה בליד עוברת גם ללקוח כשהליד מומר (customer_id מתמלא בהמרה).
+export const calls = pgTable(
+  "calls",
+  {
+    id: serial("id").primaryKey(),
+    customerId: integer("customer_id").references(() => customers.id, { onDelete: "cascade" }),
+    // ליד שנמחק: השיחות שלו נמחקות בפעולת המחיקה, חוץ ממה שכבר שייך ללקוח.
+    leadId: integer("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    contactId: integer("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    kind: text("kind").$type<(typeof CALL_KINDS)[number]>().notNull().default("שיחת טלפון"),
+    summary: text("summary").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("calls_customer_idx").on(t.customerId, t.occurredAt),
+    index("calls_lead_idx").on(t.leadId, t.occurredAt),
+  ],
 );

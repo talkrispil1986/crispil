@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, getTableColumns, ilike, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { contacts, customers, CUSTOMER_TYPES, jobs, leads, quotes, services } from "@/db/schema";
+import { contacts, customers, CUSTOMER_TYPES, jobs, leads, quotes, services, calls } from "@/db/schema";
 
 export type CustomerType = (typeof CUSTOMER_TYPES)[number];
 
@@ -22,7 +22,8 @@ const lastActivity = sql<string>`greatest(
   (select max(${contacts.updatedAt}) from ${contacts} where ${contacts.customerId} = ${CID}),
   (select max(${quotes.updatedAt}) from ${quotes} where ${quotes.customerId} = ${CID}),
   (select max(${jobs.updatedAt}) from ${jobs} where ${jobs.customerId} = ${CID}),
-  (select max(${leads.updatedAt}) from ${leads} where ${leads.customerId} = ${CID})
+  (select max(${leads.updatedAt}) from ${leads} where ${leads.customerId} = ${CID}),
+  (select max(${calls.occurredAt}) from ${calls} where ${calls.customerId} = ${CID})
 )`;
 
 // מצב הלקוח מחושב מההצעות והעבודות שלו, לפי סדר העדיפות הזה:

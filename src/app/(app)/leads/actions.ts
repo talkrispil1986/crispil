@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/auth";
 import { db } from "@/db";
-import { contacts, customers, CUSTOMER_TYPES, leads } from "@/db/schema";
+import { calls, contacts, customers, CUSTOMER_TYPES, leads } from "@/db/schema";
 import { isLeadStatus } from "@/lib/leads";
 import { todayInIsrael } from "@/lib/format";
 
@@ -103,6 +103,9 @@ export async function convertLead(_prev: FormState, fd: FormData): Promise<FormS
     return { ok: false, message: "הליד הזה כבר הומר ללקוח." };
   }
 
+  // השיחות שתועדו בליד עוברות ליומן של הלקוח החדש.
+  await db.update(calls).set({ customerId: customer.id }).where(and(eq(calls.leadId, id), isNull(calls.customerId)));
+
   revalidatePath("/leads");
   revalidatePath("/");
   return { ok: true, message: "הלקוח נוצר והליד סומן כ\"נסגר\"." };
@@ -112,6 +115,8 @@ export async function convertLead(_prev: FormState, fd: FormData): Promise<FormS
 export async function deleteLead(fd: FormData) {
   await assertUser();
   const id = leadId(fd);
+  // שיחות של הליד שלא שייכות ללקוח נמחקות איתו. שיחות שכבר אצל לקוח נשארות.
+  await db.delete(calls).where(and(eq(calls.leadId, id), isNull(calls.customerId)));
   await db.delete(leads).where(eq(leads.id, id));
   revalidatePath("/leads");
   revalidatePath("/");

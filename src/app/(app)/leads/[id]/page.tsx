@@ -8,6 +8,7 @@ import { secondaryButton } from "@/components/ui";
 import { formatDateTime, formatPhone } from "@/lib/format";
 import { getLead, listServices, relatedLeads } from "@/lib/leads";
 import { ConvertLeadForm, DeleteLeadButton, EditLeadForm } from "./LeadForms";
+import { NextStep } from "./NextStep";
 
 export default function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -72,6 +73,16 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
         </section>
       )}
 
+      <NextStep
+        id={lead.id}
+        status={lead.status}
+        fullName={lead.fullName}
+        phone={lead.phone}
+        email={lead.email}
+        customerId={lead.customerId}
+        nextFollowUp={lead.nextFollowUp}
+      />
+
       <section className={card}>
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
           <Item label="טלפון">
@@ -125,7 +136,7 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
         />
       </section>
 
-      <section className={card}>
+      <section id="convert" className={`${card} scroll-mt-6`}>
         <h2 className="mb-5 text-lg font-semibold text-petrol">המרה ללקוח</h2>
         {lead.customerId ? (
           <div className="flex flex-wrap items-center justify-between gap-4">

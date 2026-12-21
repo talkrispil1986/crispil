@@ -7,6 +7,7 @@ import { requireUser } from "@/auth";
 import { db } from "@/db";
 import { contacts, customers, CUSTOMER_TYPES, leads } from "@/db/schema";
 import { isLeadStatus } from "@/lib/leads";
+import { todayInIsrael } from "@/lib/format";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -115,4 +116,33 @@ export async function deleteLead(fd: FormData) {
   revalidatePath("/leads");
   revalidatePath("/");
   redirect("/leads");
+}
+
+// כפתורי "הצעד הבא" בכרטיס הליד: שינוי סטטוס בלחיצה אחת.
+export async function setLeadStatus(fd: FormData) {
+  await assertUser();
+  const id = leadId(fd);
+  const status = fd.get("status");
+  if (!isLeadStatus(status)) throw new Error("Invalid status");
+  await db.update(leads).set({ status, updatedAt: new Date() }).where(eq(leads.id, id));
+  revalidatePath("/leads");
+  revalidatePath(`/leads/${id}`);
+  revalidatePath("/");
+}
+
+// קביעת מעקב בעוד X ימים (לפי התאריך בישראל).
+export async function setLeadFollowUp(fd: FormData) {
+  await assertUser();
+  const id = leadId(fd);
+  const days = Number(fd.get("days"));
+  if (!Number.isInteger(days) || days < 0 || days > 60) throw new Error("Invalid days");
+  const d = new Date(`${todayInIsrael()}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  await db
+    .update(leads)
+    .set({ nextFollowUp: d.toISOString().slice(0, 10), updatedAt: new Date() })
+    .where(eq(leads.id, id));
+  revalidatePath("/leads");
+  revalidatePath(`/leads/${id}`);
+  revalidatePath("/");
 }

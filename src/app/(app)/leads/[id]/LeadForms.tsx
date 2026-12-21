@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { submitWithoutReset } from "@/lib/forms";
-import { convertLead, deleteLead, updateLead, type FormState } from "../actions";
+import { convertLead, deleteLead, updateLead, updateLeadDetails, type FormState } from "../actions";
 
 const field = "mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 focus:border-petrol focus:outline-none";
 const label = "block text-sm font-semibold text-ink/80";
@@ -145,5 +145,72 @@ export function DeleteLeadButton({ id, name, converted }: { id: number; name: st
         מחיקת הליד
       </button>
     </form>
+  );
+}
+
+// פרטי הליד: תצוגה (children מהשרת) או טופס עריכה, לפי לחיצה על "עריכת פרטים".
+export function LeadDetails(props: {
+  id: number;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  message: string | null;
+  children: React.ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [state, action, pending] = useActionState(async (prev: FormState, fd: FormData) => {
+    const res = await updateLeadDetails(prev, fd);
+    if (res?.ok) setEditing(false);
+    return res;
+  }, null);
+
+  return (
+    <section className="rounded-2xl bg-white p-6 ring-1 ring-black/5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-petrol">פרטי הליד</h2>
+        {!editing && (
+          <div className="flex items-center gap-3">
+            {state?.ok && <Message state={state} />}
+            <button type="button" onClick={() => setEditing(true)} className="text-sm font-semibold text-petrol hover:underline">
+              עריכת פרטים
+            </button>
+          </div>
+        )}
+      </div>
+      {editing ? (
+        <form onSubmit={submitWithoutReset(action)} className="space-y-5">
+          <input type="hidden" name="id" value={props.id} />
+          <div className="grid gap-5 sm:grid-cols-3">
+            <label className={label}>
+              שם מלא
+              <input name="fullName" required defaultValue={props.fullName} className={field} />
+            </label>
+            <label className={label}>
+              טלפון
+              <input name="phone" type="tel" dir="ltr" defaultValue={props.phone ?? ""} className={`${field} text-right`} />
+            </label>
+            <label className={label}>
+              מייל
+              <input name="email" type="email" dir="ltr" defaultValue={props.email ?? ""} className={`${field} text-right`} />
+            </label>
+          </div>
+          <label className={label}>
+            הודעה מהטופס
+            <textarea name="message" rows={3} defaultValue={props.message ?? ""} className={field} />
+          </label>
+          <div className="flex items-center gap-4">
+            <button type="submit" disabled={pending} className={primary}>
+              {pending ? "שומרת…" : "שמירה"}
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className="text-sm text-ink/60 hover:underline">
+              ביטול
+            </button>
+            {state && !state.ok && <Message state={state} />}
+          </div>
+        </form>
+      ) : (
+        props.children
+      )}
+    </section>
   );
 }

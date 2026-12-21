@@ -146,3 +146,26 @@ export async function setLeadFollowUp(fd: FormData) {
   revalidatePath(`/leads/${id}`);
   revalidatePath("/");
 }
+
+// עריכת הפרטים שהגיעו מהטופס (שם, טלפון, מייל, הודעה). מקור הליד ושעת הקבלה לא נערכים.
+export async function updateLeadDetails(_prev: FormState, fd: FormData): Promise<FormState> {
+  await assertUser();
+  const id = leadId(fd);
+  const fullName = text(fd, "fullName");
+  if (!fullName) return { ok: false, message: "צריך שם." };
+  let phone = text(fd, "phone")?.replace(/\D/g, "") ?? null;
+  if (phone?.startsWith("972")) phone = `0${phone.slice(3)}`;
+  if (phone && !/^0\d{8,9}$/.test(phone)) return { ok: false, message: "מספר הטלפון לא תקין." };
+  const email = text(fd, "email");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: "כתובת המייל לא תקינה." };
+  if (!phone && !email) return { ok: false, message: "צריך טלפון או מייל." };
+
+  await db
+    .update(leads)
+    .set({ fullName, phone: phone || null, email, message: text(fd, "message"), updatedAt: new Date() })
+    .where(eq(leads.id, id));
+  revalidatePath("/leads");
+  revalidatePath(`/leads/${id}`);
+  revalidatePath("/");
+  return { ok: true, message: "נשמר." };
+}

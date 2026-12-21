@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { secondaryButton } from "@/components/ui";
 import { formatDateTime, formatPhone } from "@/lib/format";
 import { getLead, listServices, relatedLeads } from "@/lib/leads";
-import { ConvertLeadForm, DeleteLeadButton, EditLeadForm } from "./LeadForms";
+import { ConvertLeadForm, DeleteLeadButton, EditLeadForm, LeadDetails } from "./LeadForms";
 import { NextStep } from "./NextStep";
 
 export default function LeadPage({ params }: { params: Promise<{ id: string }> }) {
@@ -83,7 +83,14 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
         nextFollowUp={lead.nextFollowUp}
       />
 
-      <section className={card}>
+      <LeadDetails
+        key={lead.updatedAt.toISOString()}
+        id={lead.id}
+        fullName={lead.fullName}
+        phone={lead.phone}
+        email={lead.email}
+        message={lead.message}
+      >
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
           <Item label="טלפון">
             {lead.phone ? (
@@ -116,7 +123,7 @@ async function Lead({ params }: { params: Promise<{ id: string }> }) {
           </Item>
           <Item label="הודעה מהטופס">{lead.message ?? <span className="text-ink/40">ריק</span>}</Item>
         </dl>
-      </section>
+      </LeadDetails>
 
       <section className={card}>
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">

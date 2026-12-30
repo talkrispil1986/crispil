@@ -4,8 +4,6 @@ import { requireUser } from "@/auth";
 import { db } from "@/db";
 import { leads } from "@/db/schema";
 
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   if (!(await requireUser())) return Response.json({ error: "unauthorized" }, { status: 401 });
   const [row] = await db.select({ id: max(leads.id) }).from(leads);

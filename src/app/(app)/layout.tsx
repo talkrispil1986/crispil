@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/auth";
 import { Icon } from "@/components/Icon";
+import { LeadsLive } from "@/components/LeadsLive";
 import { MobileMenu } from "@/components/MobileMenu";
 import { SidebarNav, SidebarNavStatic } from "@/components/SidebarNav";
 
@@ -50,6 +51,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main className="min-w-0 flex-1 px-6 py-8 lg:px-10">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+      <LeadsLive />
     </div>
   );
 }

@@ -17,11 +17,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           aria-label="קריספיל, לדשבורד"
         >
           <Image
-            src="/crispil-logo-white.png"
-            alt="קריספיל מקצועות הים"
-            width={524}
-            height={173}
+            src="/crispil-logo-white.svg"
+            alt="קריספיל עבודות ימיות"
+            width={523}
+            height={168}
             className="h-auto w-36 lg:w-44"
+            unoptimized
             priority
           />
         </Link>

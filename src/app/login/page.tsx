@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireUser, signIn } from "@/auth";
@@ -10,8 +11,8 @@ export default function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm ring-1 ring-black/5">
-        <p className="text-sm font-semibold text-sand">קריספיל מקצועות הים</p>
-        <h1 className="mt-1 text-2xl font-bold text-ink">מערכת ניהול לקוחות</h1>
+        <Image src="/crispil-logo-dark.svg" alt="קריספיל עבודות ימיות" width={523} height={168} className="h-auto w-44" unoptimized priority />
+        <h1 className="mt-5 text-2xl font-bold text-ink">מערכת ניהול לקוחות</h1>
         <p className="mt-3 text-sm text-ink/70">הכניסה למשתמשים מורשים בלבד.</p>
 
         <Suspense fallback={null}>
